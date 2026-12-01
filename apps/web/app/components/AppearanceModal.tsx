@@ -6,6 +6,7 @@ import type { AppearanceCategory, AppearanceOptionsResponse } from "../../lib/ap
 import { useT } from "../../context/language";
 import { optionLabel } from "../../lib/optionLabel";
 import type { TKey } from "../../lib/i18n";
+import { optionThumb } from "../../lib/optionImage";
 
 const CONDITION_LABEL_KEYS: Record<string, TKey> = {
   "Overall Condition": "gen.overallCondition",
@@ -27,6 +28,8 @@ export const DEFAULT_APPEARANCE_SELECTIONS: AppearanceSelections = {
 };
 
 interface Props {
+  /** generationStyle выбранного стиля персонажа: картинки вариантов под этот стиль (например, realism). */
+  imageStyle?: string | null;
   open: boolean;
   onClose: () => void;
   selections: AppearanceSelections;
@@ -54,7 +57,7 @@ function SelectedOverlay() {
   );
 }
 
-export default function AppearanceModal({ open, onClose, selections, onSave, options }: Props) {
+export default function AppearanceModal({ open, onClose, selections, onSave, options, imageStyle }: Props) {
   const { t, lang } = useT();
   const [draft, setDraft] = useState<AppearanceSelections>({ outfits: [...selections.outfits], outfitDetails: [...selections.outfitDetails], condition: [...selections.condition] });
   const [activeId, setActiveId] = useState<string>("");
@@ -155,7 +158,7 @@ export default function AppearanceModal({ open, onClose, selections, onSave, opt
                     const selected = draft.outfits.includes(opt.name);
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, outfits: toggle(draft.outfits, opt.name) })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>
@@ -178,7 +181,7 @@ export default function AppearanceModal({ open, onClose, selections, onSave, opt
                     const selected = draft.outfitDetails.includes(opt.name);
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, outfitDetails: toggle(draft.outfitDetails, opt.name) })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>

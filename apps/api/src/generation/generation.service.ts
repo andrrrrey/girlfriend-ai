@@ -128,14 +128,34 @@ export class GenerationService {
     return `/api-proxy/media/stream?key=${encodeURIComponent(key)}`;
   }
 
-  /** Добавляет imageThumbUrl/imageFullUrl к опции на основе ключей S3. */
-  private withOptionImageUrls<T extends { imageThumbKey?: string | null; imageFullKey?: string | null }>(
+  /**
+   * Добавляет imageThumbUrl/imageFullUrl к опции на основе ключей S3, а для картинок
+   * под стиль генерации (image_variants: {"realism": {thumb, full}}) — imageVariantUrls
+   * вида {"realism": {thumbUrl, fullUrl}}.
+   */
+  private withOptionImageUrls<
+    T extends { imageThumbKey?: string | null; imageFullKey?: string | null; imageVariants?: unknown },
+  >(
     opt: T,
-  ): T & { imageThumbUrl: string | null; imageFullUrl: string | null } {
+  ): T & {
+    imageThumbUrl: string | null;
+    imageFullUrl: string | null;
+    imageVariantUrls: Record<string, { thumbUrl: string | null; fullUrl: string | null }> | null;
+  } {
+    let imageVariantUrls: Record<string, { thumbUrl: string | null; fullUrl: string | null }> | null = null;
+    const variants = opt.imageVariants;
+    if (variants && typeof variants === "object" && !Array.isArray(variants)) {
+      imageVariantUrls = {};
+      for (const [style, v] of Object.entries(variants as Record<string, { thumb?: string; full?: string } | null>)) {
+        if (!v || typeof v !== "object") continue;
+        imageVariantUrls[style] = { thumbUrl: this.keyToStreamUrl(v.thumb), fullUrl: this.keyToStreamUrl(v.full) };
+      }
+    }
     return {
       ...opt,
       imageThumbUrl: this.keyToStreamUrl(opt.imageThumbKey),
       imageFullUrl: this.keyToStreamUrl(opt.imageFullKey),
+      imageVariantUrls,
     };
   }
 

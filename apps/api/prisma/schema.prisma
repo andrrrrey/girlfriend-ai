@@ -513,6 +513,8 @@ model CharacterOption {
   code            String?
   labels          Json?
   active          Boolean  @default(true)
+  // Картинки варианта под стиль генерации: {"realism": {"thumb": key, "full": key}}
+  imageVariants   Json?    @map("image_variants")
   createdAt       DateTime @default(now()) @map("created_at")
 
   @@index([category])
@@ -555,6 +557,8 @@ model AppearanceOption {
   code            String?
   labels          Json?
   active          Boolean  @default(true)
+  // Картинки варианта под стиль генерации: {"realism": {"thumb": key, "full": key}}
+  imageVariants   Json?    @map("image_variants")
   createdAt     DateTime @default(now()) @map("created_at")
 
   // Опция NSFW: при SFW-режиме скрывается в пикерах генерации. По умолчанию true.
@@ -602,6 +606,8 @@ model PoseOption {
   code            String?
   labels          Json?
   active          Boolean  @default(true)
+  // Картинки варианта под стиль генерации: {"realism": {"thumb": key, "full": key}}
+  imageVariants   Json?    @map("image_variants")
   createdAt     DateTime @default(now()) @map("created_at")
 
   // Опция NSFW: при SFW-режиме скрывается в пикерах генерации. По умолчанию true.
@@ -649,6 +655,8 @@ model SceneOption {
   code            String?
   labels          Json?
   active          Boolean  @default(true)
+  // Картинки варианта под стиль генерации: {"realism": {"thumb": key, "full": key}}
+  imageVariants   Json?    @map("image_variants")
   createdAt     DateTime @default(now()) @map("created_at")
 
   // Опция NSFW: при SFW-режиме скрывается в пикерах генерации. По умолчанию true.
@@ -683,6 +691,8 @@ model CameraOption {
   code            String?
   labels          Json?
   active          Boolean  @default(true)
+  // Картинки варианта под стиль генерации: {"realism": {"thumb": key, "full": key}}
+  imageVariants   Json?    @map("image_variants")
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@index([section])

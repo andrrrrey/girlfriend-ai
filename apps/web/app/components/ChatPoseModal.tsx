@@ -5,8 +5,11 @@ import type { PoseCategory, PoseOptionsResponse } from "../../lib/api";
 import { useT } from "../../context/language";
 import { optionLabel } from "../../lib/optionLabel";
 import { poseCategoriesFor } from "./PoseModal";
+import { optionThumb } from "../../lib/optionImage";
 
 interface Props {
+  /** generationStyle выбранного стиля персонажа: картинки вариантов под этот стиль (например, realism). */
+  imageStyle?: string | null;
   open: boolean;
   onClose: () => void;
   onGenerate: (poseName: string, posePrompt: string) => void;
@@ -21,7 +24,7 @@ const getActiveCategoryId = (categories: PoseCategory[], selected: string | null
   return categories[0].id;
 };
 
-export default function ChatPoseModal({ open, onClose, onGenerate, options, mode = "image" }: Props) {
+export default function ChatPoseModal({ open, onClose, onGenerate, options, mode = "image", imageStyle }: Props) {
   const { t, lang } = useT();
   const categories = useMemo(
     () => poseCategoriesFor(options.POSE, mode === "video" ? "video" : "photo"),
@@ -112,7 +115,7 @@ export default function ChatPoseModal({ open, onClose, onGenerate, options, mode
                         style={{ ...s.imgCard, ...(isSelected ? s.imgCardSelected : s.imgCardUnselected) }}
                         onClick={() => setSelectedPose(isSelected ? null : opt.name)}
                       >
-                        {opt.imageUrl && <img src={opt.imageUrl} alt={opt.name} style={s.imgCardImg} />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>
                     );

@@ -524,6 +524,9 @@ export const users = {
 
 // ─── Character Options ───────────────────────────────────────
 
+/** Картинки варианта под стиль генерации (ключ — generation_style, например "realism"). */
+export type OptionImageVariantUrls = Record<string, { thumbUrl: string | null; fullUrl: string | null }>;
+
 export interface CharacterOption {
   /** Код варианта из пака картинок (например, "large_br"). */
   code?: string | null;
@@ -542,6 +545,8 @@ export interface CharacterOption {
   imageFullKey?: string | null;
   imageThumbUrl?: string | null;
   imageFullUrl?: string | null;
+  // Картинки под стиль генерации: {"realism": {thumbUrl, fullUrl}}
+  imageVariantUrls?: OptionImageVariantUrls | null;
   order: number;
   generationStyle?: string | null;
   nsfw: boolean;
@@ -723,6 +728,8 @@ export interface AppearanceOption {
   imageFullKey?: string | null;
   imageThumbUrl?: string | null;
   imageFullUrl?: string | null;
+  // Картинки под стиль генерации: {"realism": {thumbUrl, fullUrl}}
+  imageVariantUrls?: OptionImageVariantUrls | null;
   order: number;
   nsfw: boolean;
   createdAt: string;
@@ -768,6 +775,8 @@ export interface PoseOption {
   imageFullKey?: string | null;
   imageThumbUrl?: string | null;
   imageFullUrl?: string | null;
+  // Картинки под стиль генерации: {"realism": {thumbUrl, fullUrl}}
+  imageVariantUrls?: OptionImageVariantUrls | null;
   order: number;
   nsfw: boolean;
   createdAt: string;
@@ -813,6 +822,8 @@ export interface SceneOption {
   imageFullKey?: string | null;
   imageThumbUrl?: string | null;
   imageFullUrl?: string | null;
+  // Картинки под стиль генерации: {"realism": {thumbUrl, fullUrl}}
+  imageVariantUrls?: OptionImageVariantUrls | null;
   order: number;
   nsfw: boolean;
   createdAt: string;
@@ -857,6 +868,8 @@ export interface CameraOption {
   imageFullKey?: string | null;
   imageThumbUrl?: string | null;
   imageFullUrl?: string | null;
+  // Картинки под стиль генерации: {"realism": {thumbUrl, fullUrl}}
+  imageVariantUrls?: OptionImageVariantUrls | null;
   order: number;
   nsfw: boolean;
   createdAt: string;

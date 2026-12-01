@@ -15,6 +15,7 @@ import { useGeneration } from "../../context/generation";
 import { useT } from "../../context/language";
 import { useContentMode } from "../../context/contentMode";
 import { localizeOption, optionLabel, toEnglishTag } from "../../lib/optionLabel";
+import { optionThumb } from "../../lib/optionImage";
 import { firstClause, isUnsafeForSoloAvatar, promptDescribesExpression, promptDescribesSetting } from "../../lib/peopleCount";
 import { stylePromptPrefix } from "../../lib/prompt";
 import { usePrefetchAllOptions } from "../../lib/use-prefetch-all-options";
@@ -258,13 +259,40 @@ function imageCardGrid(field: string, containerId: string, scrollable = false) {
   return `<div class="ethnicity-grid${scrollable ? " facial-grid" : ""}" data-field="${field}" id="${containerId}"></div>`;
 }
 
+/** generationStyle выбранной карточки стиля (например, "realism"). */
+function selectedGenerationStyle(): string | null {
+  return document.querySelector<HTMLElement>("#style-row-container .style-card.selected")?.dataset?.generationStyle || null;
+}
+
+/**
+ * Подменяет картинки карточек вариантов под выбранный стиль: у вариантов из пака
+ * есть фото-превью для реализма (data-variants); без него — основная картинка.
+ * Выбор в сетках не трогает — меняется только src.
+ */
+function applyImageStyle() {
+  const style = selectedGenerationStyle();
+  document.querySelectorAll<HTMLImageElement>("img.ethnicity-card-img[data-default-src]").forEach((img) => {
+    let variants: Record<string, string> = {};
+    try { variants = JSON.parse(img.dataset.variants || "{}"); } catch { /* пусто */ }
+    const src = (style && variants[style]) || img.dataset.defaultSrc || "";
+    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+  });
+}
+
 function populateImageCards(containerId: string, options: CharacterOption[]) {
   const container = document.getElementById(containerId);
   if (!container) return;
+  const style = selectedGenerationStyle();
   container.innerHTML = options.map((o) => {
-    const src = o.imageThumbUrl || o.imageUrl;
+    const defaultSrc = optionThumb(o);
+    const variants: Record<string, string> = {};
+    for (const key of Object.keys(o.imageVariantUrls || {})) {
+      const url = optionThumb(o, key);
+      if (url && url !== defaultSrc) variants[key] = url;
+    }
+    const src = (style && variants[style]) || defaultSrc;
     const imgHtml = src
-      ? `<img src="${src}" alt="${o.name}" class="ethnicity-card-img" loading="lazy" decoding="async" />`
+      ? `<img src="${src}" data-default-src="${defaultSrc || ""}" data-variants="${JSON.stringify(variants).replace(/"/g, "&quot;")}" alt="${o.name}" class="ethnicity-card-img" loading="lazy" decoding="async" />`
       : "";
     return `<div class="ethnicity-card" data-value="${o.name}" data-prompt="${(o.prompt || "").replace(/"/g, "&quot;")}">${imgHtml}<span class="card-name">${optionLabel(o, currentLang)}</span></div>`;
   }).join("");
@@ -670,6 +698,7 @@ function restoreFormState(): boolean {
           c.classList.remove("selected", "unselected");
           c.classList.add(c.dataset.value === d.style ? "selected" : "unselected");
         });
+        applyImageStyle();
       }
     }
 
@@ -918,6 +947,7 @@ function randomizeStage(n: number) {
           c.classList.remove("selected", "unselected");
           c.classList.add(i === idx ? "selected" : "unselected");
         });
+        applyImageStyle();
       }
       break;
     }
@@ -1405,6 +1435,7 @@ function initInteractive() {
         row.querySelectorAll(".style-card").forEach((c) => { c.classList.remove("selected"); c.classList.add("unselected"); });
         card.classList.remove("unselected");
         card.classList.add("selected");
+        applyImageStyle();
       };
     });
   });
@@ -1598,8 +1629,10 @@ export default function CreateCharacterPage() {
               styleContainer.querySelectorAll(".style-card").forEach((c) => { c.classList.remove("selected"); c.classList.add("unselected"); });
               card.classList.remove("unselected");
               card.classList.add("selected");
+              applyImageStyle();
             };
           });
+          applyImageStyle();
         }
       }
 

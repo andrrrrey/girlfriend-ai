@@ -9,8 +9,13 @@
 по тому же маппингу, что и seedGenerationElements() в мигратore, чтобы мигратор
 мог найти строку без собственной логики сопоставления.
 
+Стилевые варианты картинок (например, реализм) лежат в
+apps/migrator/data/option-pack/<style>/{small,full}/<section>/<code>.webp и
+описываются своим Excel того же формата; у варианта в pack.json появляется
+"variants": ["realism", …]. Для кодов без картинки стиля остаётся основная.
+
 Запуск:
-  python3 scripts/build-option-pack.py "/path/to/Для сайта.xlsx"
+  python3 scripts/build-option-pack.py "/path/to/Для сайта.xlsx" [realism="/path/to/реализм.xlsx" …]
 """
 import json
 import re
@@ -52,6 +57,11 @@ SECTION_MAP = {
 GENERATION_STYLE = {"realistic": "realism", "anime": "mistoon", "cartoon_3d": "3d", "cartoon_2d": "2d"}
 
 
+def strip_icon(label):
+    """Эмодзи в начале подписи группы заменены на сайте SVG-иконками — убираем."""
+    return re.sub(r"^[^\w(]+", "", label) if isinstance(label, str) else label
+
+
 def data_js_items(section_id: str) -> dict:
     """Возвращает {code: {name, prompt}} для раздела из прототипа data.js."""
     src = DATA_JS.read_text(encoding="utf-8")
@@ -67,7 +77,22 @@ def data_js_items(section_id: str) -> dict:
     return out
 
 
-def main(xlsx_path: str) -> None:
+def variant_codes(style: str, xlsx_path: str, errors: list) -> set:
+    """Коды (section, code) из Excel стилевого пака; проверяет наличие файлов."""
+    wb = openpyxl.load_workbook(xlsx_path, data_only=True)
+    out = set()
+    for row in wb.worksheets[0].iter_rows(min_row=2, values_only=True):
+        if not row[10]:
+            continue
+        section, code = row[9], row[10]
+        for size in ("small", "full"):
+            if not (PACK_DIR / style / size / section / f"{code}.webp").exists():
+                errors.append(f"missing {style}/{size}/{section}/{code}.webp")
+        out.add((section, code))
+    return out
+
+
+def main(xlsx_path: str, variant_args: list) -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))["sections"]
     wb = openpyxl.load_workbook(xlsx_path, data_only=True)
     ws_items, ws_groups = wb.worksheets[0], wb.worksheets[1]
@@ -78,7 +103,7 @@ def main(xlsx_path: str) -> None:
         if kind == "раздел":
             sections[code] = labels
         elif kind == "группа":
-            groups[ru] = labels
+            groups[ru] = {k: strip_icon(v) for k, v in labels.items()}
 
     # Категории БД, которых нет в Excel как группы: подписываем названием раздела
     for section, (_, _, _, _, _, default_group) in SECTION_MAP.items():
@@ -86,6 +111,10 @@ def main(xlsx_path: str) -> None:
             groups[default_group] = sections[section]
 
     items, errors = [], []
+    variants = {}
+    for arg in variant_args:
+        style, _, path = arg.partition("=")
+        variants[style] = variant_codes(style, path, errors)
     order_by_section: dict = {}
     for row in ws_items.iter_rows(min_row=2, values_only=True):
         if not row[10]:
@@ -135,8 +164,17 @@ def main(xlsx_path: str) -> None:
             "order": order,
             "prompt": prompt,
             "target": target,
+            "variants": [st for st, codes in variants.items() if (section, code) in codes],
         })
 
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        sys.exit(1)
+
+    known = {(i["section"], i["code"]) for i in items}
+    for style, codes in variants.items():
+        for section, code in sorted(codes - known):
+            errors.append(f"{style}: {section}/{code} нет в основном паке")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
@@ -145,7 +183,9 @@ def main(xlsx_path: str) -> None:
     (PACK_DIR / "pack.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     created = sum(1 for i in items if i["prompt"])
     print(f"pack.json: {len(items)} items ({created} new), {len(sections)} sections, {len(groups)} groups")
+    for style in variants:
+        print(f"  {style}: {sum(1 for i in items if style in i['variants'])} images")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2:])

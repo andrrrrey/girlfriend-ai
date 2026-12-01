@@ -743,6 +743,8 @@ function ChatPageInner() {
   const activeChatData = chatList.find((c) => c.id === activeChat);
   const activeChar = charList.find((c) => c.id === activeChatData?.character?.id);
   const activeCharPersonality = (activeChar?.personality as Record<string, unknown> | null) || {};
+  // Картинки поз в окне выбора — под стиль генерации персонажа (реализм → фото-превью).
+  const activeCharImageStyle = typeof activeCharPersonality["generationStyle"] === "string" ? (activeCharPersonality["generationStyle"] as string) : null;
   // Настройки персонажа под этот чат: меняют «About me» только у этого пользователя.
   const csOccupation = chatSettings.occupation ? csLabel(t, "occupation", chatSettings.occupation) : null;
   const csRelationship = chatSettings.relationship ? csLabel(t, "relationship", chatSettings.relationship) : null;
@@ -1796,6 +1798,7 @@ function ChatPageInner() {
           onGenerate={handleGenerateImage}
           options={poseOptions}
           mode={inputMode === "video" ? "video" : "image"}
+          imageStyle={activeCharImageStyle}
         />
       )}
 

@@ -39,6 +39,7 @@ import { DEFAULT_CAMERA_SELECTIONS, type CameraSelections } from "../components/
 import { DEFAULT_PROMPT_DETAILS_SELECTIONS, type PromptDetailsSelections } from "../components/PromptDetailsModal";
 import PremiumPopup, { premiumPopupFromError, type PremiumLimitType } from "../components/PremiumPopup";
 import { ApiError } from "../../lib/api";
+import { styleGenerationStyle } from "../../lib/optionImage";
 
 const CharacterModal = dynamic(() => import("../components/CharacterModal"), { ssr: false });
 const AppearanceModal = dynamic(() => import("../components/AppearanceModal"), { ssr: false });
@@ -1315,6 +1316,9 @@ function GenerationPageInner() {
     userText: userPrompt,
   }), [characterSelections, appearanceSelections, poseSelections, sceneSelections, cameraSelections]);
 
+  // Картинки вариантов в окнах выбора — под выбранный стиль персонажа (реализм → фото-превью).
+  const imageStyle = styleGenerationStyle(characterOptions, characterSelections.style);
+
   const handleRandomize = useCallback(() => {
     const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
     const pickN = <T,>(arr: T[], min: number, max: number): T[] => {
@@ -2272,6 +2276,7 @@ function GenerationPageInner() {
       />
 
       <AppearanceModal
+        imageStyle={imageStyle}
         open={appearanceOpen}
         onClose={() => setAppearanceOpen(false)}
         selections={appearanceSelections}
@@ -2280,6 +2285,7 @@ function GenerationPageInner() {
       />
 
       <PoseModal
+        imageStyle={imageStyle}
         open={poseOpen}
         onClose={() => setPoseOpen(false)}
         selections={poseSelections}
@@ -2290,6 +2296,7 @@ function GenerationPageInner() {
       />
 
       <SceneModal
+        imageStyle={imageStyle}
         open={sceneOpen}
         onClose={() => setSceneOpen(false)}
         selections={sceneSelections}
@@ -2298,6 +2305,7 @@ function GenerationPageInner() {
       />
 
       <CameraModal
+        imageStyle={imageStyle}
         open={cameraOpen}
         onClose={() => setCameraOpen(false)}
         selections={cameraSelections}

@@ -7,6 +7,7 @@ import type { SceneCategory, SceneOptionsResponse } from "../../lib/api";
 import { useT } from "../../context/language";
 import { localizeOption, optionLabel } from "../../lib/optionLabel";
 import type { TKey } from "../../lib/i18n";
+import { optionThumb } from "../../lib/optionImage";
 
 const ATMOSPHERE_LABEL_KEYS: Record<string, TKey> = {
   timeOfDay: "gen.timeOfDay",
@@ -34,6 +35,8 @@ export const DEFAULT_SCENE_SELECTIONS: SceneSelections = {
 };
 
 interface Props {
+  /** generationStyle выбранного стиля персонажа: картинки вариантов под этот стиль (например, realism). */
+  imageStyle?: string | null;
   open: boolean;
   onClose: () => void;
   selections: SceneSelections;
@@ -63,7 +66,7 @@ function SelectedOverlay() {
   );
 }
 
-export default function SceneModal({ open, onClose, selections, onSave, options }: Props) {
+export default function SceneModal({ open, onClose, selections, onSave, options, imageStyle }: Props) {
   const { t, lang } = useT();
   const [draft, setDraft] = useState<SceneSelections>({
     locations: [...selections.locations],
@@ -182,7 +185,7 @@ export default function SceneModal({ open, onClose, selections, onSave, options 
                     const selected = draft.locations.includes(opt.name);
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, locations: toggle(draft.locations, opt.name) })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>

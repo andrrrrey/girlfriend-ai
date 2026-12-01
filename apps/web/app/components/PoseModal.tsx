@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import type { PoseCategory, PoseOptionsResponse } from "../../lib/api";
 import { useT } from "../../context/language";
 import { optionLabel } from "../../lib/optionLabel";
+import { optionThumb } from "../../lib/optionImage";
 
 export interface PoseSelections {
   facialExpressions: string[];
@@ -16,6 +17,8 @@ export const DEFAULT_POSE_SELECTIONS: PoseSelections = {
 };
 
 interface Props {
+  /** generationStyle выбранного стиля персонажа: картинки вариантов под этот стиль (например, realism). */
+  imageStyle?: string | null;
   open: boolean;
   onClose: () => void;
   selections: PoseSelections;
@@ -50,7 +53,7 @@ function SelectedOverlay() {
   );
 }
 
-export default function PoseModal({ open, onClose, selections, onSave, options, posesOnly = false, mode = "photo" }: Props) {
+export default function PoseModal({ open, onClose, selections, onSave, options, posesOnly = false, mode = "photo", imageStyle }: Props) {
   const isAction = posesOnly || mode === "video";
   const { t, lang } = useT();
   const [draft, setDraft] = useState<PoseSelections>({
@@ -157,7 +160,7 @@ export default function PoseModal({ open, onClose, selections, onSave, options, 
                     const selected = draft.facialExpressions.includes(opt.name);
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, facialExpressions: toggle(draft.facialExpressions, opt.name) })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>
@@ -180,7 +183,7 @@ export default function PoseModal({ open, onClose, selections, onSave, options, 
                     const selected = draft.poses.includes(opt.name);
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, poses: toggle(draft.poses, opt.name) })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>

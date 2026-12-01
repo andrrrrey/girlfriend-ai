@@ -565,7 +565,8 @@
     "category": null,
     "name": "Realistic",
     "generationStyle": "realism"
-   }
+   },
+   "variants": []
   },
   {
    "section": "char_style",
@@ -587,7 +588,8 @@
     "category": null,
     "name": "Anime",
     "generationStyle": "mistoon"
-   }
+   },
+   "variants": []
   },
   {
    "section": "char_style",
@@ -609,7 +611,8 @@
     "category": null,
     "name": "3D cartoon",
     "generationStyle": "3d"
-   }
+   },
+   "variants": []
   },
   {
    "section": "char_style",
@@ -631,7 +634,8 @@
     "category": null,
     "name": "2D cartoon",
     "generationStyle": "2d"
-   }
+   },
+   "variants": []
   },
   {
    "section": "ethnicity",
@@ -652,7 +656,10 @@
     "keyVal": "HUMAN_RACE",
     "category": null,
     "name": "Европейская"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -673,7 +680,10 @@
     "keyVal": "HUMAN_RACE",
     "category": null,
     "name": "Латиноамериканская"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -694,7 +704,10 @@
     "keyVal": "HUMAN_RACE",
     "category": null,
     "name": "Восточноазиатская"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -715,7 +728,10 @@
     "keyVal": "HUMAN_RACE",
     "category": null,
     "name": "Арабская"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -736,7 +752,10 @@
     "keyVal": "HUMAN_RACE",
     "category": null,
     "name": "Африканская"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -757,7 +776,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Эльф"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -778,7 +800,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Демон / Суккуб"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -799,7 +824,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Ангел"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -820,7 +848,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Вампир"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -841,7 +872,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Неко"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -862,7 +896,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Кицунэ"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -883,7 +920,8 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Банни"
-   }
+   },
+   "variants": []
   },
   {
    "section": "ethnicity",
@@ -904,7 +942,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Инопланетянин"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -925,7 +966,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Андроид"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -946,7 +990,8 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Фурри"
-   }
+   },
+   "variants": []
   },
   {
    "section": "ethnicity",
@@ -967,7 +1012,8 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Фея"
-   }
+   },
+   "variants": []
   },
   {
    "section": "ethnicity",
@@ -988,7 +1034,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Орк"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "ethnicity",
@@ -1009,7 +1058,10 @@
     "keyVal": "FANTASY_RACE",
     "category": null,
     "name": "Дроу"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1030,7 +1082,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Прямые"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1051,7 +1106,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Волнистые"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1072,7 +1130,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Кудрявые"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1093,7 +1154,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Хвост"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1114,7 +1178,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Косы"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1135,7 +1202,8 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Боковая коса"
-   }
+   },
+   "variants": []
   },
   {
    "section": "hairstyle",
@@ -1156,7 +1224,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Пучок"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1177,7 +1248,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Высокая укладка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1198,7 +1272,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Прямая чёлка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1219,7 +1296,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Афро"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1240,7 +1320,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Дреды"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1261,7 +1344,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Растрёпанные"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1282,7 +1368,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Каре"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1303,7 +1392,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Пикси"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "hairstyle",
@@ -1324,7 +1416,8 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Распущенные"
-   }
+   },
+   "variants": []
   },
   {
    "section": "hairstyle",
@@ -1345,7 +1438,10 @@
     "keyVal": "HAIR_STYLE",
     "category": null,
     "name": "Низкий хвост"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "body_type",
@@ -1366,7 +1462,10 @@
     "keyVal": "BODY_TYPE",
     "category": null,
     "name": "type_petite"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "body_type",
@@ -1387,7 +1486,10 @@
     "keyVal": "BODY_TYPE",
     "category": null,
     "name": "type_slim"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "body_type",
@@ -1408,7 +1510,10 @@
     "keyVal": "BODY_TYPE",
     "category": null,
     "name": "type_athletic"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "body_type",
@@ -1429,7 +1534,10 @@
     "keyVal": "BODY_TYPE",
     "category": null,
     "name": "type_curvy"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "body_type",
@@ -1450,7 +1558,10 @@
     "keyVal": "BODY_TYPE",
     "category": null,
     "name": "type_fat"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "body_type",
@@ -1471,7 +1582,10 @@
     "keyVal": "BODY_TYPE",
     "category": null,
     "name": "type_muscular"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "breast_size",
@@ -1492,7 +1606,10 @@
     "keyVal": "BREAST_SIZE",
     "category": null,
     "name": "Flat"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "breast_size",
@@ -1513,7 +1630,10 @@
     "keyVal": "BREAST_SIZE",
     "category": null,
     "name": "Small"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "breast_size",
@@ -1534,7 +1654,10 @@
     "keyVal": "BREAST_SIZE",
     "category": null,
     "name": "Medium"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "breast_size",
@@ -1555,7 +1678,10 @@
     "keyVal": "BREAST_SIZE",
     "category": null,
     "name": "Large"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "butt_size",
@@ -1576,7 +1702,10 @@
     "keyVal": "BUTT_SIZE",
     "category": null,
     "name": "Flat"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "butt_size",
@@ -1597,7 +1726,10 @@
     "keyVal": "BUTT_SIZE",
     "category": null,
     "name": "Small"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "butt_size",
@@ -1618,7 +1750,10 @@
     "keyVal": "BUTT_SIZE",
     "category": null,
     "name": "Medium"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "butt_size",
@@ -1639,7 +1774,10 @@
     "keyVal": "BUTT_SIZE",
     "category": null,
     "name": "Large"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1660,7 +1798,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Футболка и джинсы"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1681,7 +1822,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Кроп-топ"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1702,7 +1846,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Майка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1723,7 +1870,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Худи"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1744,7 +1894,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Оверсайз-свитер"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1765,7 +1918,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Блузка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1786,7 +1942,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Сарафан"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1807,7 +1966,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Мини-юбка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1828,7 +1990,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Джинсовые шорты"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1849,7 +2014,10 @@
     "keyVal": "OUTFITS",
     "category": "Повседневная",
     "name": "Тюб-топ"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1870,7 +2038,10 @@
     "keyVal": "OUTFITS",
     "category": "Формальная / вечерняя",
     "name": "Вечернее платье"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1891,7 +2062,10 @@
     "keyVal": "OUTFITS",
     "category": "Формальная / вечерняя",
     "name": "Маленькое чёрное"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1912,7 +2086,10 @@
     "keyVal": "OUTFITS",
     "category": "Формальная / вечерняя",
     "name": "Платье с разрезом"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1933,7 +2110,10 @@
     "keyVal": "OUTFITS",
     "category": "Формальная / вечерняя",
     "name": "Облегающее платье"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1954,7 +2134,10 @@
     "keyVal": "OUTFITS",
     "category": "Формальная / вечерняя",
     "name": "Прозрачное платье"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1975,7 +2158,10 @@
     "keyVal": "OUTFITS",
     "category": "Формальная / вечерняя",
     "name": "Свадебное платье"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -1996,7 +2182,10 @@
     "keyVal": "OUTFITS",
     "category": "Спортивная",
     "name": "Спортивный бра"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2017,7 +2206,10 @@
     "keyVal": "OUTFITS",
     "category": "Спортивная",
     "name": "Спортивная форма"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2038,7 +2230,10 @@
     "keyVal": "OUTFITS",
     "category": "Спортивная",
     "name": "Йога-комплект"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2059,7 +2254,10 @@
     "keyVal": "OUTFITS",
     "category": "Спортивная",
     "name": "Теннисная форма"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2080,7 +2278,10 @@
     "keyVal": "OUTFITS",
     "category": "Спортивная",
     "name": "Гимнастический"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2101,7 +2302,10 @@
     "keyVal": "OUTFITS",
     "category": "Купальники",
     "name": "Бикини"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2122,7 +2326,10 @@
     "keyVal": "OUTFITS",
     "category": "Купальники",
     "name": "Микро-бикини"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2143,7 +2350,10 @@
     "keyVal": "OUTFITS",
     "category": "Купальники",
     "name": "Слингшот"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2164,7 +2374,10 @@
     "keyVal": "OUTFITS",
     "category": "Купальники",
     "name": "Цельный купальник"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2185,7 +2398,10 @@
     "keyVal": "OUTFITS",
     "category": "Купальники",
     "name": "Парео"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2206,7 +2422,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Комплект белья"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2227,7 +2446,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Кружевное бельё"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2248,7 +2470,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Бэбидолл"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2269,7 +2494,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Корсет"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2290,7 +2518,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Пояс + чулки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2311,7 +2542,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Стринги"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2332,7 +2566,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Тедди"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2353,7 +2590,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Пеньюар"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2374,7 +2614,10 @@
     "keyVal": "OUTFITS",
     "category": "Нижнее бельё",
     "name": "Распахнутый халат"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2395,7 +2638,10 @@
     "keyVal": "OUTFITS",
     "category": "Чулочно-носочные",
     "name": "Чулки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2416,7 +2662,10 @@
     "keyVal": "OUTFITS",
     "category": "Чулочно-носочные",
     "name": "Гольфы"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2437,7 +2686,8 @@
     "keyVal": "OUTFITS",
     "category": "Чулочно-носочные",
     "name": "Короткие носки"
-   }
+   },
+   "variants": []
   },
   {
    "section": "outfit",
@@ -2458,7 +2708,8 @@
     "keyVal": "OUTFITS",
     "category": "Чулочно-носочные",
     "name": "Колготки"
-   }
+   },
+   "variants": []
   },
   {
    "section": "outfit",
@@ -2479,7 +2730,10 @@
     "keyVal": "OUTFITS",
     "category": "Чулочно-носочные",
     "name": "Сетчатые чулки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2500,7 +2754,10 @@
     "keyVal": "OUTFITS",
     "category": "Верхняя одежда",
     "name": "Кожаная куртка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2521,7 +2778,10 @@
     "keyVal": "OUTFITS",
     "category": "Верхняя одежда",
     "name": "Шуба"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2542,7 +2802,10 @@
     "keyVal": "OUTFITS",
     "category": "Костюмы / профессии",
     "name": "Горничная"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2563,7 +2826,10 @@
     "keyVal": "OUTFITS",
     "category": "Костюмы / профессии",
     "name": "Медсестра"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2584,7 +2850,10 @@
     "keyVal": "OUTFITS",
     "category": "Костюмы / профессии",
     "name": "Секретарша"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2605,7 +2874,10 @@
     "keyVal": "OUTFITS",
     "category": "Костюмы / профессии",
     "name": "Полиция"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2626,7 +2898,10 @@
     "keyVal": "OUTFITS",
     "category": "Костюмы / профессии",
     "name": "Стюардесса"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2647,7 +2922,10 @@
     "keyVal": "OUTFITS",
     "category": "Костюмы / профессии",
     "name": "Учительница"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2668,7 +2946,10 @@
     "keyVal": "OUTFITS",
     "category": "Косплей / ролевая",
     "name": "Зайчик"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2689,7 +2970,10 @@
     "keyVal": "OUTFITS",
     "category": "Косплей / ролевая",
     "name": "Кошечка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2710,7 +2994,10 @@
     "keyVal": "OUTFITS",
     "category": "Косплей / ролевая",
     "name": "Ведьма"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2731,7 +3018,10 @@
     "keyVal": "OUTFITS",
     "category": "Косплей / ролевая",
     "name": "Дьяволица"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2752,7 +3042,10 @@
     "keyVal": "OUTFITS",
     "category": "Косплей / ролевая",
     "name": "Санта"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2773,7 +3066,10 @@
     "keyVal": "OUTFITS",
     "category": "Косплей / ролевая",
     "name": "Наложница / гарем"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2794,7 +3090,10 @@
     "keyVal": "OUTFITS",
     "category": "Национальная / культурная",
     "name": "Кимоно"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2815,7 +3114,10 @@
     "keyVal": "OUTFITS",
     "category": "Национальная / культурная",
     "name": "Чонсам"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2836,7 +3138,10 @@
     "keyVal": "OUTFITS",
     "category": "Национальная / культурная",
     "name": "Танцовщица живота"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2857,7 +3162,10 @@
     "keyVal": "OUTFITS",
     "category": "Фэнтези / Sci-Fi",
     "name": "Фэнтези-доспехи"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2878,7 +3186,10 @@
     "keyVal": "OUTFITS",
     "category": "Фэнтези / Sci-Fi",
     "name": "Киберпанк"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2899,7 +3210,10 @@
     "keyVal": "OUTFITS",
     "category": "Субкультура",
     "name": "Готика"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2920,7 +3234,10 @@
     "keyVal": "OUTFITS",
     "category": "Субкультура",
     "name": "Гранж 90-х"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2941,7 +3258,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Обнажена"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2962,7 +3282,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Прозрачная одежда"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -2983,7 +3306,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Шибари"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -3004,7 +3330,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Только полотенце"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -3025,7 +3354,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Латекс"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -3046,7 +3378,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Доминатрикс"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "outfit",
@@ -3067,7 +3402,10 @@
     "keyVal": "OUTFITS",
     "category": "NSFW-состояния",
     "name": "Покрыта спермой"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3088,7 +3426,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Босиком"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3109,7 +3450,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Кроссовки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3130,7 +3474,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Высокий каблук"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3151,7 +3498,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Шпильки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3172,7 +3522,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Ботильоны"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3193,7 +3546,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Сапоги до колен"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3214,7 +3570,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Ботфорты"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3235,7 +3594,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Сандалии"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3256,7 +3618,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Тапочки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "footwear",
@@ -3277,7 +3642,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Обувь",
     "name": "Стриптиз-туфли"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3298,7 +3666,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Чокер"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3319,7 +3690,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Ожерелье"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3340,7 +3714,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Жемчуг"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3361,7 +3738,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Серьги-кольца"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3382,7 +3762,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Браслет"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3403,7 +3786,8 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Цепочка на тело"
-   }
+   },
+   "variants": []
   },
   {
    "section": "accessories",
@@ -3424,7 +3808,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Украшения",
     "name": "Цепочка на сосках"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3445,7 +3832,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Тиара"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3466,7 +3856,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Корона"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3487,7 +3880,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Венок из цветов"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3508,7 +3904,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Шляпа"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3529,7 +3928,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Шапка-бини"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3550,7 +3952,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Бейсболка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3571,7 +3976,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Головные уборы",
     "name": "Вуаль"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3592,7 +4000,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Ошейник"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3613,7 +4024,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Маскарадная маска"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3634,7 +4048,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Повязка на глаза"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3655,7 +4072,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Кляп-шарик"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3676,7 +4096,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Кольцевой кляп"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3697,7 +4120,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Скотч на рту"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3718,7 +4144,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Шея / лицо",
     "name": "Ошейник + поводок"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3739,7 +4168,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Очки",
     "name": "Очки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3760,7 +4192,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Очки",
     "name": "Солнцезащитные"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3781,7 +4216,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Фэнтези / косплей",
     "name": "Кошачьи ушки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3802,7 +4240,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Фэнтези / косплей",
     "name": "Кроличьи ушки"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3823,7 +4264,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Фэнтези / косплей",
     "name": "Рога"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3844,7 +4288,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Фэнтези / косплей",
     "name": "Крылья"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3865,7 +4312,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Фэнтези / косплей",
     "name": "Эльфийские уши"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3886,7 +4336,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Фэнтези / косплей",
     "name": "Хвост-плаг (лиса)"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3907,7 +4360,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Предметы в руках",
     "name": "Наручники"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3928,7 +4384,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Предметы в руках",
     "name": "Хлыст"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3949,7 +4408,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Предметы в руках",
     "name": "Дилдо в руке"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3970,7 +4432,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "BDSM / фетиш-аксессуары",
     "name": "Наручники на запястьях"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -3991,7 +4456,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "BDSM / фетиш-аксессуары",
     "name": "Зажимы на сосках"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -4012,7 +4480,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "BDSM / фетиш-аксессуары",
     "name": "Анальная пробка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "accessories",
@@ -4033,7 +4504,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "BDSM / фетиш-аксессуары",
     "name": "Анальные бусы"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4054,7 +4528,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_freckles"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4075,7 +4552,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_tan_lines"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4096,7 +4576,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_oiled_skin"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4117,7 +4600,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_scar_face"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4138,7 +4624,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_scar_body"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4159,7 +4648,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_tattoo_small"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4180,7 +4672,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_tattoo_sleeve"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4201,7 +4696,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_tattoo_back"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4222,7 +4720,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_tattoo_lower_back"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4243,7 +4744,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_ear"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4264,7 +4768,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_nose"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4285,7 +4792,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_lip"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4306,7 +4816,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_eyebrow"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4327,7 +4840,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_navel"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4348,7 +4864,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_tongue"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4369,7 +4888,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_piercing_nipple"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4390,7 +4912,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_love_bites"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4411,7 +4936,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_handprint_mark"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4432,7 +4960,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_rope_marks"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "distinctive_marks",
@@ -4453,7 +4984,10 @@
     "keyVal": "OUTFIT_DETAILS",
     "category": "Отличительные черты",
     "name": "marks_smeared_makeup"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4474,7 +5008,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Нейтральные",
     "name": "Нейтральное"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4495,7 +5032,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Позитивные",
     "name": "Улыбка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4516,7 +5056,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Позитивные",
     "name": "Широкая улыбка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4537,7 +5080,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Позитивные",
     "name": "Ухмылка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4558,7 +5104,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Позитивные",
     "name": "Смех"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4579,7 +5128,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Позитивные",
     "name": "Игривость"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4600,7 +5152,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Позитивные",
     "name": "Подмигивание"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4621,7 +5176,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Соблазнительное"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4642,7 +5200,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Томный взгляд"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4663,7 +5224,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Прикусить губу"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4684,7 +5248,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Высунутый язык"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4705,7 +5272,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Ахегао"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4726,7 +5296,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Стон"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4747,7 +5320,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Румянец"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4768,7 +5344,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Стеснение"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4789,7 +5368,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Покорность"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4810,7 +5392,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Соблазнительные",
     "name": "Доминирование"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4831,7 +5416,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Негативные",
     "name": "Плач"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "expression",
@@ -4852,7 +5440,10 @@
     "keyVal": "FACIAL_EXPRESSION",
     "category": "Негативные",
     "name": "Злость"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4873,7 +5464,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_hand_on_hip"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4894,7 +5488,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_hands_behind_head"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4915,7 +5512,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_over_shoulder_look"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4936,7 +5536,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_leaning_wall"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4957,7 +5560,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_contrapposto"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4978,7 +5584,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_anime_girl_pose_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -4999,7 +5608,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_standing_split"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5020,7 +5632,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_hands_on_knees"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5041,7 +5656,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_running"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5062,7 +5680,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_dancing"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5083,7 +5704,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_twirling"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5104,7 +5728,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_jump_for_joy"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5125,7 +5752,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_pole_dance_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5146,7 +5776,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_sitting_chair"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5167,7 +5800,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_sitting_floor"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5188,7 +5824,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_sitting_legs_crossed"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5209,7 +5848,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_sitting_legs_spread"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5230,7 +5872,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_squatting"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5251,7 +5896,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_lying_on_back"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5272,7 +5920,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_lying_propped_elbow"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5293,7 +5944,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_lying_arched_back"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5314,7 +5968,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_reclining"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5335,7 +5992,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_lying_on_bed"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5356,7 +6016,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_kneeling_looking_up"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5377,7 +6040,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_bending_over"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5398,7 +6064,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_all_fours"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5419,7 +6088,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_crawling"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5440,7 +6112,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_face_down_ass_up"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5461,7 +6136,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_cooking"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5482,7 +6160,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_sleeping"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5503,7 +6184,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_showering_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5524,7 +6208,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_bathing_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5545,7 +6232,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_reading"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5566,7 +6256,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_selfie"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5587,7 +6280,8 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_pov_selfie"
-   }
+   },
+   "variants": []
   },
   {
    "section": "pose_img",
@@ -5608,7 +6302,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_working_out"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5629,7 +6326,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_yoga"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5650,7 +6350,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_tanning"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5671,7 +6374,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_blown_kiss"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5692,7 +6398,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_head_pats"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5713,7 +6422,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_flashing"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5734,7 +6446,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_hand_bra_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5755,7 +6470,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_removing_panties"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5776,7 +6494,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_masturbation_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5797,7 +6518,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_dildo_riding"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5818,7 +6542,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_squirting_solo"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5839,7 +6566,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_blowjob_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5860,7 +6590,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_deepthroat"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5881,7 +6614,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_cunnilingus"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5902,7 +6638,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_face_sitting"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5923,7 +6662,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_handjob_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5944,7 +6686,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_footjob"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5965,7 +6710,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_cowgirl_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -5986,7 +6734,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_reverse_cowgirl_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6007,7 +6758,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_doggystyle_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6028,7 +6782,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_prone_bone_p"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6049,7 +6806,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_spooning_sex"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6070,7 +6830,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_mating_press"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6091,7 +6854,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_standing_sex"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6112,7 +6878,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_anal_doggystyle"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6133,7 +6902,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_spread_ass"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6154,7 +6926,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_facial_cumshot"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6175,7 +6950,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_cum_on_breasts"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6196,7 +6974,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_creampie"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6217,7 +6998,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_cum_in_mouth"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6238,7 +7022,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_double_penetration"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6259,7 +7046,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_eiffel_tower"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6280,7 +7070,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_lesbian_kissing"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6301,7 +7094,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_lesbian_oral"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6322,7 +7118,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_bondage_shibari"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6343,7 +7142,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_emotional_kiss"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6364,7 +7166,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_cuddling"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "pose_img",
@@ -6385,7 +7190,10 @@
     "keyVal": "POSE",
     "category": "Позы",
     "name": "img_unbuttoning_shirt"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6406,7 +7214,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_hip_sway"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6427,7 +7238,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_twerk"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6448,7 +7262,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_pole_dance"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6469,7 +7286,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_strip_tease"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6490,7 +7310,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_flirting"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6511,7 +7334,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_blowing_kiss"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6532,7 +7358,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_walking_towards"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6553,7 +7382,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_removing_panties"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6574,7 +7406,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_bouncing_boobs"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6595,7 +7430,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_titty_drop"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6616,7 +7454,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_masturbation"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6637,7 +7478,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_dildo_ride"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6658,7 +7502,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_showering"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6679,7 +7526,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_blowjob_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6700,7 +7550,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_deepthroat"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6721,7 +7574,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_cunnilingus"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6742,7 +7598,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_handjob"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6763,7 +7622,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_titfuck"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6784,7 +7646,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_missionary_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6805,7 +7670,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_cowgirl_pov"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6826,7 +7694,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_reverse_cowgirl"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6847,7 +7718,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_doggystyle"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6868,7 +7742,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_standing_sex"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6889,7 +7766,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_anal_doggy"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6910,7 +7790,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_facial"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6931,7 +7814,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_creampie"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6952,7 +7838,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_lesbian_kiss"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "subject_motion",
@@ -6973,7 +7862,10 @@
     "keyVal": "POSE",
     "category": "Действия",
     "name": "motion_v_romantic_kiss"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -6994,7 +7886,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Спальня"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7015,7 +7910,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Роскошная спальня"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7036,7 +7934,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Гостиная"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7057,7 +7958,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Кухня"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7078,7 +7982,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Ванная"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7099,7 +8006,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Ванна"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7120,7 +8030,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Душевая"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7141,7 +8054,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Балкон"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7162,7 +8078,10 @@
     "keyVal": "LOCATION",
     "category": "🏠 Жилые",
     "name": "Азиатские апартаменты"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7183,7 +8102,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Гостиничный номер"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7204,7 +8126,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Пентхаус"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7225,7 +8150,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Офис"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7246,7 +8174,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Ресторан"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7267,7 +8198,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Туалет бара"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7288,7 +8222,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Ночной клуб"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7309,7 +8246,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Стрип-клуб"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7330,7 +8270,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Библиотека"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7351,7 +8294,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Спортзал"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7372,7 +8318,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Раздевалка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7393,7 +8342,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Примерочная"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7414,7 +8366,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Спа-салон"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7435,7 +8390,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Сауна"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7456,7 +8414,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Крытый бассейн"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7477,7 +8438,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Больница"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7498,7 +8462,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Магазинчик"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7519,7 +8486,10 @@
     "keyVal": "LOCATION",
     "category": "🏨 Публичные",
     "name": "Тюрьма"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7540,7 +8510,10 @@
     "keyVal": "LOCATION",
     "category": "🎭 Развлечения",
     "name": "Стадион"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7561,7 +8534,10 @@
     "keyVal": "LOCATION",
     "category": "🚗 Транспорт",
     "name": "Заднее сиденье"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7582,7 +8558,10 @@
     "keyVal": "LOCATION",
     "category": "🏖️ Пляж и вода",
     "name": "Пляж"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7603,7 +8582,10 @@
     "keyVal": "LOCATION",
     "category": "🏖️ Пляж и вода",
     "name": "Тропический пляж"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7624,7 +8606,10 @@
     "keyVal": "LOCATION",
     "category": "🏖️ Пляж и вода",
     "name": "Бассейн"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7645,7 +8630,10 @@
     "keyVal": "LOCATION",
     "category": "🏖️ Пляж и вода",
     "name": "Водопад"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7666,7 +8654,10 @@
     "keyVal": "LOCATION",
     "category": "🌲 Природа",
     "name": "Лес"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7687,7 +8678,10 @@
     "keyVal": "LOCATION",
     "category": "🌲 Природа",
     "name": "Цветочный сад"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7708,7 +8702,10 @@
     "keyVal": "LOCATION",
     "category": "🌲 Природа",
     "name": "Горы"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7729,7 +8726,10 @@
     "keyVal": "LOCATION",
     "category": "🌲 Природа",
     "name": "Цветение сакуры"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7750,7 +8750,10 @@
     "keyVal": "LOCATION",
     "category": "🏙️ Городская среда",
     "name": "Городская улица"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7771,7 +8774,10 @@
     "keyVal": "LOCATION",
     "category": "🏙️ Городская среда",
     "name": "Крыша"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7792,7 +8798,10 @@
     "keyVal": "LOCATION",
     "category": "🏰 Историческое",
     "name": "Замок"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7813,7 +8822,10 @@
     "keyVal": "LOCATION",
     "category": "🏰 Историческое",
     "name": "Средневековая таверна"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "background",
@@ -7834,7 +8846,10 @@
     "keyVal": "LOCATION",
     "category": "🏕️ Специальные",
     "name": "Палатка"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "framing",
@@ -7855,7 +8870,10 @@
     "keyVal": "FRAMING",
     "category": null,
     "name": "Крупный план"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "framing",
@@ -7876,7 +8894,10 @@
     "keyVal": "FRAMING",
     "category": null,
     "name": "Погрудный план"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "framing",
@@ -7897,7 +8918,10 @@
     "keyVal": "FRAMING",
     "category": null,
     "name": "Средний план"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "framing",
@@ -7918,7 +8942,10 @@
     "keyVal": "FRAMING",
     "category": null,
     "name": "В полный рост"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "framing",
@@ -7939,7 +8966,10 @@
     "keyVal": "FRAMING",
     "category": null,
     "name": "Общий план"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "camera_angle",
@@ -7960,7 +8990,10 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_eye_level"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "camera_angle",
@@ -7981,7 +9014,8 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_low_angle"
-   }
+   },
+   "variants": []
   },
   {
    "section": "camera_angle",
@@ -8002,7 +9036,10 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_high_angle"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "camera_angle",
@@ -8023,7 +9060,10 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_pov_first_person"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "camera_angle",
@@ -8044,7 +9084,10 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_from_behind"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "camera_angle",
@@ -8065,7 +9108,10 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_from_side"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   },
   {
    "section": "camera_angle",
@@ -8086,7 +9132,10 @@
     "keyVal": "CAMERA_ANGLE",
     "category": null,
     "name": "angle_selfie_angle"
-   }
+   },
+   "variants": [
+    "realism"
+   ]
   }
  ]
 }

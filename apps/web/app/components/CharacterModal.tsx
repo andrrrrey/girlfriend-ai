@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { resizedMediaUrl, type CharacterOption, type Character } from "../../lib/api";
 import { useT } from "../../context/language";
 import { localizeOption, optionLabel } from "../../lib/optionLabel";
+import { optionThumb, styleGenerationStyle } from "../../lib/optionImage";
 
 export interface CharacterSelections {
   style?: string;
@@ -135,6 +136,8 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
   if (!open) return null;
 
   const byCategory = (cat: string) => options.filter((o) => o.category === cat).sort((a, b) => a.order - b.order);
+  // Картинки вариантов — под выбранный в окне стиль (реализм → фото-превью).
+  const imageStyle = styleGenerationStyle(byCategory("STYLE"), draft.style);
 
   const scrollTo = (id: string) => {
     setActiveId(id);
@@ -204,7 +207,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                   const selected = draft.style === opt.name;
                   return (
                     <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, style: opt.name })}>
-                      {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                      {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                       {selected && <SelectedOverlay />}
                       <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                     </button>
@@ -253,7 +256,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                   const selected = draft.humanRace === opt.name;
                   return (
                     <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, humanRace: draft.humanRace === opt.name ? undefined : opt.name })}>
-                      {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                      {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                       {selected && <SelectedOverlay />}
                       <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                     </button>
@@ -271,7 +274,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                   const selected = draft.fantasyRace === opt.name;
                   return (
                     <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, fantasyRace: draft.fantasyRace === opt.name ? undefined : opt.name })}>
-                      {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                      {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                       {selected && <SelectedOverlay />}
                       <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                     </button>
@@ -329,7 +332,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                   const selected = draft.hairStyle === opt.name;
                   return (
                     <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, hairStyle: draft.hairStyle === opt.name ? undefined : opt.name })}>
-                      {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                      {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                       {selected && <SelectedOverlay />}
                       <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                     </button>
@@ -376,7 +379,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                   const selected = draft.bodyType === opt.name;
                   return (
                     <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, bodyType: draft.bodyType === opt.name ? undefined : opt.name })}>
-                      {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                      {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                       {selected && <SelectedOverlay />}
                       <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                     </button>
@@ -396,7 +399,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                     const selected = draft.breastSize === opt.name;
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, breastSize: selected ? undefined : opt.name })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>
@@ -424,7 +427,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                     const selected = draft.buttSize === opt.name;
                     return (
                       <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, buttSize: selected ? undefined : opt.name })}>
-                        {(opt.imageThumbUrl || opt.imageUrl) && <img src={opt.imageThumbUrl || opt.imageUrl || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                        {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                       </button>

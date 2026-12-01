@@ -14,6 +14,10 @@
  *    code, labels, nsfw, order, active = true и ключи картинок.
  * 3. В затронутых разделах скрывает (active = false) все варианты, которых нет в паке.
  * 4. Подписывает группы (labels у *_categories) по русскому имени группы.
+ * 5. Картинки под стиль генерации (item.variants, например "realism") лежат в
+ *    <style>/{small,full}/<section>/<code>.webp, грузятся в option-images/pack/<style>/…
+ *    и пишутся в image_variants = {"realism": {"thumb", "full"}}. Сайт показывает их,
+ *    когда выбран стиль с этим generation_style; для кодов без картинки стиля — основная.
  *
  * Идемпотентность: хэш pack.json + картинок записывается в app_settings.option_pack_hash;
  * при совпадении шаг пропускается целиком — ручные правки в админке (active, порядок)
@@ -44,6 +48,8 @@ interface PackItem {
     name: string;
     generationStyle?: string | null;
   };
+  /** Стили генерации, для которых в паке есть своя картинка варианта. */
+  variants?: string[];
 }
 
 interface Pack {
@@ -248,11 +254,15 @@ export async function seedOptionPack(
   });
 
   // 1. Картинки
-  const keyOf = (it: PackItem, kind: "thumb" | "full") => `option-images/pack/${it.section}/${it.code}-${kind}.webp`;
-  const uploads = pack.items.flatMap((it) => [
-    { key: keyOf(it, "thumb"), file: path.join(dir, "small", it.section, `${it.code}.webp`) },
-    { key: keyOf(it, "full"), file: path.join(dir, "full", it.section, `${it.code}.webp`) },
-  ]);
+  const keyOf = (it: PackItem, kind: "thumb" | "full", style?: string) =>
+    `option-images/pack/${style ? `${style}/` : ""}${it.section}/${it.code}-${kind}.webp`;
+  const fileOf = (it: PackItem, kind: "thumb" | "full", style?: string) =>
+    path.join(dir, ...(style ? [style] : []), kind === "thumb" ? "small" : "full", it.section, `${it.code}.webp`);
+  const uploads = pack.items.flatMap((it) =>
+    [undefined, ...(it.variants ?? [])].flatMap((style) =>
+      (["thumb", "full"] as const).map((kind) => ({ key: keyOf(it, kind, style), file: fileOf(it, kind, style) })),
+    ),
+  );
   const uploaded = (await mapLimit(uploads, 8, (u) => uploadIfChanged(s3, opts.s3!.bucket, u.key, u.file))).filter(Boolean).length;
   logger.info({ total: uploads.length, uploaded }, "option_pack_images_uploaded");
 
@@ -267,12 +277,18 @@ export async function seedOptionPack(
         id = await createOption(client, it);
         created++;
       }
+      const variants = Object.fromEntries(
+        (it.variants ?? []).map((style) => [style, { thumb: keyOf(it, "thumb", style), full: keyOf(it, "full", style) }]),
+      );
       await client.query(
         `UPDATE "${it.target.table}"
          SET code = $2, labels = $3::jsonb, nsfw = $4, "order" = $5, active = true,
-             image_thumb_key = $6, image_full_key = $7
+             image_thumb_key = $6, image_full_key = $7, image_variants = $8::jsonb
          WHERE id = $1`,
-        [id, it.code, JSON.stringify(it.labels), it.nsfw, it.order, keyOf(it, "thumb"), keyOf(it, "full")],
+        [
+          id, it.code, JSON.stringify(it.labels), it.nsfw, it.order, keyOf(it, "thumb"), keyOf(it, "full"),
+          Object.keys(variants).length ? JSON.stringify(variants) : null,
+        ],
       );
       const scope = `${it.target.table}|${it.target.keyCol}|${it.target.keyVal}`;
       if (!keepIds.has(scope)) keepIds.set(scope, []);
