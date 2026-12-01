@@ -16,6 +16,7 @@ import { useT } from "../../context/language";
 import { useContentMode } from "../../context/contentMode";
 import { localizeOption, optionLabel, toEnglishTag } from "../../lib/optionLabel";
 import { optionThumb } from "../../lib/optionImage";
+import { stylePreview } from "../../lib/stylePreview";
 import { firstClause, isUnsafeForSoloAvatar, promptDescribesExpression, promptDescribesSetting } from "../../lib/peopleCount";
 import { stylePromptPrefix } from "../../lib/prompt";
 import { usePrefetchAllOptions } from "../../lib/use-prefetch-all-options";
@@ -1618,12 +1619,21 @@ export default function CreateCharacterPage() {
           const selIdx = prefIdx >= 0 ? prefIdx : 0;
           styleContainer.innerHTML = dbStyles.map((s, i) => {
             const src = s.imageThumbUrl || s.imageUrl;
-            const imgHtml = src
-              ? `<img src="${src}" alt="${s.name}" class="style-card-img" loading="lazy" decoding="async" />`
-              : "";
+            const preview = stylePreview(s);
+            // Зацикленное видео-превью стиля; без ролика — картинка из пака.
+            const imgHtml = preview
+              ? `<video src="${preview.video}" poster="${preview.poster}" class="style-card-img" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>`
+              : src
+                ? `<img src="${src}" alt="${s.name}" class="style-card-img" loading="lazy" decoding="async" />`
+                : "";
             return `<div class="style-card ${i === selIdx ? "selected" : "unselected"}" data-value="${s.name}" data-generation-style="${s.generationStyle || ""}">
               ${imgHtml}<span class="name">${optionLabel(s, currentLang)}</span></div>`;
           }).join("");
+          // muted из innerHTML не везде разрешает автозапуск (iOS Safari) — выставляем свойство явно.
+          styleContainer.querySelectorAll<HTMLVideoElement>("video.style-card-img").forEach((v) => {
+            v.muted = true;
+            v.play().catch(() => {});
+          });
           styleContainer.querySelectorAll<HTMLElement>(".style-card").forEach((card) => {
             card.onclick = () => {
               styleContainer.querySelectorAll(".style-card").forEach((c) => { c.classList.remove("selected"); c.classList.add("unselected"); });

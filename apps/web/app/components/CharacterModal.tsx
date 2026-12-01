@@ -6,6 +6,7 @@ import { resizedMediaUrl, type CharacterOption, type Character } from "../../lib
 import { useT } from "../../context/language";
 import { localizeOption, optionLabel } from "../../lib/optionLabel";
 import { optionThumb, styleGenerationStyle } from "../../lib/optionImage";
+import { stylePreview } from "../../lib/stylePreview";
 
 export interface CharacterSelections {
   style?: string;
@@ -205,9 +206,14 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
               <div style={s.imageGrid}>
                 {byCategory("STYLE").map((opt) => {
                   const selected = draft.style === opt.name;
+                  const preview = stylePreview(opt);
                   return (
                     <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, style: opt.name })}>
-                      {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
+                      {preview ? (
+                        <video src={preview.video} poster={preview.poster} style={s.imgCardImg} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+                      ) : (
+                        optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />
+                      )}
                       {selected && <SelectedOverlay />}
                       <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
                     </button>

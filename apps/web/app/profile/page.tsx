@@ -10,6 +10,7 @@ import type { TKey } from "../../lib/i18n";
 import { users, chatProfiles, characters, resizedMediaUrl, type ChatProfile } from "../../lib/api";
 import { useContentMode } from "../../context/contentMode";
 import { CHARACTER_STYLES } from "../../lib/styles";
+import { stylePreview } from "../../lib/stylePreview";
 import { AGE_RANGES, type UserPreferences } from "../../lib/preferences";
 import { formatTag } from "../../lib/tags";
 import SubscriptionBlock from "../components/SubscriptionBlock";
@@ -831,7 +832,17 @@ function PreferencesTab() {
                 className={`pp-style-card${active ? " pp-active" : ""}`}
                 onClick={() => change(setStyle)(active ? "" : value)}
               >
-                <div className="pp-style-bg" style={{ backgroundImage: `url(${STYLE_BG[value] ?? ""})` }} />
+                {stylePreview({ name: value }) ? (
+                  <video
+                    className="pp-style-bg"
+                    src={stylePreview({ name: value })!.video}
+                    poster={stylePreview({ name: value })!.poster}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top" }}
+                    autoPlay muted loop playsInline preload="auto" aria-hidden="true"
+                  />
+                ) : (
+                  <div className="pp-style-bg" style={{ backgroundImage: `url(${STYLE_BG[value] ?? ""})` }} />
+                )}
                 {!active && <div className="pp-style-overlay" />}
                 <span className="pp-style-name">{t(cs.labelKey)}</span>
               </div>
