@@ -392,6 +392,16 @@ export const PAGE_CSS = `
     background: linear-gradient(180deg, #f9a0c8 0%, #f95bad 30%, #ff0084 100%);
     border-radius: 34px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
+  /* Пройденный шаг — клик возвращает на него */
+  .progress-stage.is-done { cursor: pointer; }
+  .progress-stage.is-done .stage-icon-completed { transition: transform .15s ease, box-shadow .15s ease; }
+  .progress-stage.is-done:hover .stage-icon-completed,
+  .progress-stage.is-done:focus-visible .stage-icon-completed {
+    transform: scale(1.08); box-shadow: 0 0 0 3px rgba(249,91,173,0.25), 0 0 14px rgba(249,91,173,0.45);
+  }
+  .progress-stage.is-done:hover .stage-name { color: #f95bad; }
+  .progress-stage.is-done:focus-visible { outline: none; }
+  .mobile-dot.done { cursor: pointer; }
   .stage-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .stage-text.with-desc { gap: 10px; padding: 4px 0; }
   .stage-text .header { display: flex; flex-direction: column; gap: 4px; }

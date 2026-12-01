@@ -1344,6 +1344,18 @@ function goToStage(n: number) {
     const nameEl = document.getElementById(`stage-${pad(i)}-name`);
     const loader = document.getElementById(`stage-${pad(i)}-loader`);
     if (!icon) continue;
+    // Пройденные шаги кликабельны в левом меню — возврат на них (как кнопка Back).
+    const row = document.getElementById(`stage-${pad(i)}-progress`);
+    if (row) {
+      row.classList.toggle("is-done", i < n);
+      if (i < n) {
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+      } else {
+        row.removeAttribute("role");
+        row.removeAttribute("tabindex");
+      }
+    }
 
     if (i < n) {
       icon.className = "stage-icon-completed";
@@ -1794,6 +1806,25 @@ export default function CreateCharacterPage() {
         goToStage(target);
       });
     });
+
+    // Возврат на пройденный шаг кликом по кружку/названию в левом меню и по точке
+    // прогресса на мобильном. Вперёд так не перейти — только кнопкой Continue с проверкой.
+    for (let i = 1; i <= 9; i++) {
+      const row = document.getElementById(`stage-${pad(i)}-progress`);
+      row?.addEventListener("click", () => {
+        if (row.classList.contains("is-done")) goToStage(i);
+      });
+      row?.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && row.classList.contains("is-done")) {
+          e.preventDefault();
+          goToStage(i);
+        }
+      });
+      const dot = document.getElementById(`mdot-${pad(i)}`);
+      dot?.addEventListener("click", () => {
+        if (dot.classList.contains("done")) goToStage(i);
+      });
+    }
 
     // Generate Random buttons
     document.querySelectorAll<HTMLElement>(".btn-generate").forEach((btn) => {
