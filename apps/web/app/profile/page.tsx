@@ -314,7 +314,7 @@ const CSS = `
 }
 .pp-style-grid { display: flex; gap: 10px; }
 .pp-style-card {
-  flex: 1 0 0; min-width: 0; height: 160px;
+  flex: 1 0 0; min-width: 0; max-width: 200px; aspect-ratio: 9 / 16; box-sizing: border-box;
   border-radius: 8px; border: 1px dashed #969696;
   overflow: hidden; position: relative; cursor: pointer;
   display: flex; align-items: center; justify-content: center; padding: 12px;

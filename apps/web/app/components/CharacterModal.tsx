@@ -208,7 +208,7 @@ export default function CharacterModal({ open, onClose, selections, onSave, opti
                   const selected = draft.style === opt.name;
                   const preview = stylePreview(opt);
                   return (
-                    <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, style: opt.name })}>
+                    <button key={opt.id} style={{ ...s.imgCard, aspectRatio: "9 / 16", ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, style: opt.name })}>
                       {preview ? (
                         <video src={preview.video} poster={preview.poster} style={s.imgCardImg} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
                       ) : (

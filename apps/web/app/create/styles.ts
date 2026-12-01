@@ -63,9 +63,11 @@ export const PAGE_CSS = `
 
   /* Style cards */
   .field-style { display: flex; flex-direction: column; gap: 16px; width: 100%; flex: 1; min-height: 0; }
-  .style-row { display: flex; gap: 10px; width: 100%; }
+  /* Ряд занимает оставшуюся высоту шага (160–360px), карточки — в пропорции
+     видео-превью 9:16 по этой высоте, чтобы ролик не обрезался. */
+  .style-row { display: flex; gap: 10px; width: 100%; flex: 1 1 0; min-height: 160px; max-height: 360px; }
   .style-card {
-    flex: 1; height: 160px; border-radius: 8px;
+    flex: 0 0 auto; height: 100%; aspect-ratio: 9 / 16; border-radius: 8px; box-sizing: border-box;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 12px; overflow: hidden; position: relative; cursor: pointer;
     background: #121212;
@@ -523,8 +525,8 @@ export const PAGE_CSS = `
       height: auto !important;
     }
     /* Ряд выбора стиля — горизонтальная лента вместо сжатых/наезжающих карточек. */
-    .style-row { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
-    .style-card { flex: 0 0 100px; height: 140px; }
+    .style-row { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; flex: none; min-height: 0; max-height: none; }
+    .style-card { flex: 0 0 auto; width: 104px; height: auto; aspect-ratio: 9 / 16; }
     /* Шапка шага (заголовок + Reset/Generate) переносится, не обрезается. */
     .form-header { flex-wrap: wrap; gap: 8px; }
     .header-actions { flex-wrap: wrap; }
