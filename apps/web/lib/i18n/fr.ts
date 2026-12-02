@@ -1057,4 +1057,19 @@ export const fr: Record<keyof typeof en, string> = {
   "cs.like.slow_burn": "Montée lente",
   "cs.like.taking_lead": "Mener la danse",
   "cs.like.being_led": "Se laisser guider",
+
+  // Игры-свидания (/games)
+  "nav.dates": "Rendez-vous",
+  "games.title": "Rendez-vous interactifs",
+  "games.subtitle": "Jeux narratifs 18+ : tes réponses décident de la fin du rendez-vous. Choisis des réponses toutes faites ou écris les tiennes.",
+  "games.playNovel": "Jouer",
+  "games.playChat": "Mode chat",
+  "games.free": "gratuit",
+  "games.endings": "Fins {a}/{b}",
+  "games.heroine": "{name}, {age}",
+  "games.premiumNote": "Le premier chapitre est gratuit. La suite de l'histoire est incluse dans Premium.",
+  "games.empty": "Pas encore de rendez-vous — bientôt disponibles.",
+  "games.sfw": "Les rendez-vous sont du contenu 18+. Active le mode NSFW pour jouer.",
+  "games.adultOnly": "Les rendez-vous sont réservés aux utilisateurs de 18 ans et plus.",
+  "games.langNote": "Les jeux sont disponibles en anglais et en russe.",
 };

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Свидание — переписка</title>
+<link rel="stylesheet" href="/quest-theme.css">
+<style>
+  /* «Переписка» в стиле virtflirt.ai: цвета и детали — общие (quest_theme.css) */
+  :root { --text:var(--vf-text); --muted:var(--vf-muted); --good:var(--vf-mint); --bad:var(--vf-red); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--vf-bg); color:var(--text); font:16px/1.45 var(--vf-font); min-height:100vh; }
+  .app { max-width:560px; margin:0 auto; height:100vh; display:flex; flex-direction:column; background:var(--vf-bg);
+         border-inline:1px solid var(--vf-border); }
+  header { background:var(--vf-bg); padding:10px 14px 10px; border-bottom:1px solid var(--vf-border); }
+  .top { display:flex; align-items:center; gap:10px; }
+  .ava { width:42px; height:42px; border-radius:50%; object-fit:cover; object-position:top; border:2px solid var(--vf-pink); }
+  .who b { display:block; font:700 16px var(--vf-font); }
+  .who small { display:flex; align-items:center; gap:6px; color:var(--vf-muted); font:500 12px var(--vf-font); }
+  .who small::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--vf-online); }
+  .who small.typing { color:var(--vf-pink-soft); } .who small.typing::before { background:var(--vf-pink); }
+  .spacer { flex:1; }
+  .tools { display:flex; gap:6px; }
+  .meter { margin-top:10px; position:relative; }
+  .meter-row { display:flex; justify-content:space-between; align-items:center; font:500 12px var(--vf-font); color:var(--vf-text-2); }
+  .meter-row span { display:flex; align-items:center; gap:6px; } .meter-row .vf-i { color:var(--vf-pink-soft); }
+  .meter-row b { color:var(--vf-text); }
+  .bar { height:6px; background:#2a2a2a; border-radius:var(--vf-r-pill); overflow:hidden; margin-top:6px; }
+  .fill { height:100%; width:30%; border-radius:var(--vf-r-pill); transition:width .7s ease, background .7s; }
+  .delta { position:absolute; right:6px; top:-6px; display:flex; align-items:center; gap:4px; font:700 16px var(--vf-font); opacity:0; }
+  .delta.show { animation:pop 1.6s ease forwards; }
+  .selfm { margin-top:8px; } .selfm .meter-row .vf-i { color:#ff8a3d; } .selfm.hot .meter-row b { color:#ff6a3d; }
+  .selfm.hot .bar { animation:hot .8s ease-in-out infinite alternate; }
+  @keyframes hot { from { box-shadow:0 0 0 #ff2a2a00; } to { box-shadow:0 0 10px #ff2a2aaa; } }
+  @keyframes pop { 0%{opacity:0;transform:translateY(8px)} 15%{opacity:1;transform:translateY(-6px)}
+                   80%{opacity:1} 100%{opacity:0;transform:translateY(-22px)} }
+  .stage { font:500 10px var(--vf-font); letter-spacing:.1em; text-transform:uppercase; color:var(--vf-muted); margin-top:8px; }
+  #chat { flex:1; padding:14px 12px 8px; overflow-y:auto; }
+  .msg { max-width:80%; margin:6px 0; padding:9px 13px; border-radius:var(--vf-r-card); white-space:pre-wrap; word-wrap:break-word;
+         font:500 15px/1.45 var(--vf-font); animation:in .35s ease; }
+  @keyframes in { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+  .her { background:var(--vf-surface-2); border:1px solid var(--vf-border); border-bottom-left-radius:4px; }
+  .me { background:var(--vf-grad); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
+  .me i { opacity:.85; }
+  .photo { padding:4px; background:var(--vf-surface-2); border:1px solid var(--vf-border); border-radius:var(--vf-r-card);
+           border-bottom-left-radius:4px; max-width:82%; margin:6px 0; animation:in .35s ease; }
+  .photo img, .photo video { width:100%; display:block; border-radius:9px; cursor:zoom-in; }
+  .photo .vf-new { margin:6px 4px 2px; }
+  .coach { display:flex; align-items:flex-start; gap:8px; margin:10px auto; max-width:94%; font:500 13.5px/1.5 var(--vf-font);
+           padding:8px 12px; border-radius:var(--vf-r); background:var(--vf-surface); border:1px solid var(--vf-border);
+           border-left:3px solid var(--vf-muted); color:var(--vf-text-2); animation:in .35s ease; }
+  .coach .vf-i { color:var(--vf-pink-soft); margin-top:1px; }
+  .coach small { display:block; color:var(--vf-muted); margin-bottom:3px; }
+  .msg.act { background:none; border:0; color:var(--vf-muted); font-style:italic; text-align:center; max-width:92%; margin:4px auto;
+             padding:2px 8px; font-size:14px; }
+  .coach.good { border-left-color:var(--vf-mint); } .coach.bad { border-left-color:var(--vf-red); }
+  .banner { margin:16px auto; text-align:center; font:600 11px/1.5 var(--vf-font); letter-spacing:.06em; text-transform:uppercase;
+            color:var(--vf-pink-soft); padding:7px 12px; border:1px solid rgba(249,91,173,.4); border-radius:var(--vf-r);
+            background:var(--vf-pink-bg); max-width:92%; animation:in .5s ease; }
+  .dots { display:inline-flex; gap:4px; } .dots span { width:7px; height:7px; border-radius:50%; background:var(--vf-muted);
+          animation:blink 1s infinite; } .dots span:nth-child(2){animation-delay:.15s} .dots span:nth-child(3){animation-delay:.3s}
+  @keyframes blink { 0%,100%{opacity:.25} 50%{opacity:1} }
+  footer { background:var(--vf-bg); padding:8px 10px 12px; border-top:1px solid var(--vf-border); min-height:20px; }
+  .choice { display:block; width:100%; text-align:left; margin:6px 0; padding:11px 14px; border-radius:var(--vf-r);
+            border:1px solid var(--vf-border); background:var(--vf-surface); color:var(--vf-text); font:500 15px/1.4 var(--vf-font);
+            cursor:pointer; transition:border-color .15s, background .15s, transform .1s; }
+  .choice:hover { border-color:var(--vf-pink); background:#171217; } .choice:active { transform:scale(.98); }
+  .choice i { color:var(--vf-pink-soft); }
+  .overlay { position:fixed; inset:0; z-index:20; background:var(--vf-bg); overflow-y:auto; display:none; }
+  .overlay.on { display:block; }
+  .card { max-width:620px; margin:0 auto; padding:28px 18px 44px; }
+  .vf-text { color:var(--vf-text-2); font:500 15px/1.6 var(--vf-font); }
+  .notes div { font:500 14px/1.5 var(--vf-font); margin:6px 0; padding:8px 12px; border-radius:var(--vf-r);
+               background:var(--vf-surface-2); border-left:3px solid var(--vf-muted); color:var(--vf-text-2); }
+  .notes .good { border-left-color:var(--vf-mint); } .notes .bad { border-left-color:var(--vf-red); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+  .grid .cell { position:relative; aspect-ratio:15/16; border-radius:var(--vf-r); overflow:hidden; background:var(--vf-surface-2);
+                border:1px solid var(--vf-border); display:grid; place-items:center; color:var(--vf-dim); }
+  .grid img { width:100%; height:100%; object-fit:cover; cursor:zoom-in; }
+  .grid .vf-new { position:absolute; left:6px; top:6px; margin:0; }
+  .btns { display:grid; gap:8px; margin-top:24px; }
+  #lightbox { position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.92); display:none; place-items:center; cursor:zoom-out; }
+  #lightbox.on { display:grid; } #lightbox img { max-width:96vw; max-height:96vh; border-radius:var(--vf-r-card); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top">
+      <img class="ava" id="ava" alt="">
+      <div class="who"><b id="name">…</b><small id="status">онлайн</small></div>
+      <div class="spacer"></div>
+      <div class="tools">
+        <button class="vf-icon-btn" id="albumBtn" title="Альбом"><i data-i="album"></i><span id="albumCount">0</span></button>
+        <button class="vf-icon-btn" id="sndBtn" title="Звук"><i data-i="volume"></i></button>
+        <button class="vf-icon-btn" id="setBtn" title="Настройки"><i data-i="settings"></i></button>
+        <button class="vf-icon-btn" id="restartBtn" title="Сначала"><i data-i="restart"></i></button></div>
+    </div>
+    <div class="meter">
+      <div class="meter-row"><span id="meterLabel">Заинтересованность</span><b id="meterVal">30</b></div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="delta" id="delta"></div>
+      <div class="selfm" id="selfM" hidden title="Твоё возбуждение: дойдёт до 100 раньше её пика — кончишь первым">
+        <div class="meter-row"><span><i data-i="flame" data-s="14"></i>Ты — не кончи раньше неё</span><b id="selfVal">20</b></div>
+        <div class="bar"><div class="fill" id="selfFill"></div></div></div>
+    </div>
+    <div class="stage" id="stage"></div>
+  </header>
+  <div id="chat"></div>
+  <footer id="answers"></footer>
+</div>
+<div class="overlay on" id="intro"><div class="card">Загрузка…</div></div>
+<div class="overlay" id="final"><div class="card" id="finalCard"></div></div>
+<div class="overlay" id="album"><div class="card" id="albumCard"></div></div>
+<div id="lightbox"><img alt=""></div>
+
+<script src="/quest-engine.js"></script>
+<script src="/quest-audio.js"></script>
+<script src="/quest-icons.js"></script>
+<script src="/quest-common.js"></script>
+<script src="/quest-site.js"></script>
+<script>
+// «Переписка»: она пишет и присылает фото в чат. Как отвечать — в настройках: готовые ответы или свой текст.
+// Правила прохождения — общий движок quest_engine.js, настройки и свой текст — quest_common.js.
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { esc, plain, T, I } = QuestCommon;   // I — значки (app/ui/quest_icons.js)
+const PARAMS = new URLSearchParams(location.search), AUTO = PARAMS.get("auto");
+const GAME = location.pathname.split("/")[2], API = "/api/game/" + GAME;   // студия: данные этой игры
+window.QUEST_API = API; window.QUEST_HOME = "/";
+let autoLeft = Number(PARAMS.get("steps") || 1e9), scriptLeft = Number(PARAMS.get("script") || 0), scriptAt = 0;
+let P, Q, IMG, VIDEOS = {}, eng, list = [], hintsOpen = false, meterNow = null;
+let AU = new QuestAudio(null, {});   // звук: музыка и фон по месту, голос Мии, сигналы (app/ui/quest_audio.js)
+const SET = QuestCommon.load();   // и язык: русский / английский
+QuestIcons.fill(document.body);
+QuestCommon.localize(document.body);
+if (scriptLeft) SET.answers = "text";
+
+const METER_HINT = {
+  interest: T("От неё зависит, позовёт ли она тебя к себе."),
+  desire: T("Новая шкала. От неё зависит, дойдёт ли до спальни."),
+  pleasure: T("Новая шкала. От неё зависит, дойдёт ли она до пика.")
+};
+const fmtChoice = t => esc(t).replace(/\[([^\]]+)\]/g, "<i>$1</i>");
+const fast = () => SET.fast || AUTO || scriptLeft > 0;
+function add(el) { $("chat").appendChild(el); el.scrollIntoView({ behavior: "smooth", block: "end" }); return el; }
+function div(cls, html) { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; }
+
+const UI = {
+  stage: st => { $("stage").textContent = st; AU.stage(st); },
+  meter: (m, delta, v) => {
+    AU.meter(m, delta, v);
+    if (m === "self") {   // его возбуждение — отдельная полоска под её удовольствием
+      $("selfM").hidden = false; $("selfVal").textContent = v; $("selfFill").style.width = v + "%";
+      $("selfFill").style.background = v < 60 ? "linear-gradient(90deg,#ffcf8a,#ffa04d)" : v < 85 ? "linear-gradient(90deg,#ffa04d,#ff6a3d)" : "linear-gradient(90deg,#ff6a3d,#ff2a2a)"; $("selfM").classList.toggle("hot", v >= 85); return;
+    }
+    $("selfM").hidden = m !== "pleasure";
+    if (m === "pleasure" && eng && eng.S.meters.self !== undefined) UI.meter("self", 0, eng.S.meters.self);
+    if (meterNow !== m) { meterNow = m; add(div("banner", esc(`${Q.meters[m].label} · ${METER_HINT[m] || ""}`))); }
+    $("meterLabel").innerHTML = I("heart", 14) + esc(Q.meters[m].label); $("meterVal").textContent = v; $("fill").style.width = v + "%";
+    $("fill").style.background = v < 35 ? "linear-gradient(90deg,#5b5b5b,#969696)" : v < 70 ? "linear-gradient(90deg,#ff99ce,#f95bad)"
+                                                                                : "linear-gradient(90deg,#f95bad,#ff0084)";
+    if (!delta) return;
+    const d = $("delta"); d.innerHTML = delta > 0 ? `+${delta}${I("heart", 16, { fill: true })}` : `${delta}${I("heart-broken", 16)}`;
+    d.style.color = delta > 0 ? "var(--good)" : "var(--bad)";
+    d.classList.remove("show"); void d.offsetWidth; d.classList.add("show");
+  },
+  say: async (m, isNew) => {
+    if (m.act) { AU.say(m); add(div("msg act", esc(m.text))); await sleep(fast() ? 40 : 700 + m.text.length * 25); return; }   // её действие
+    $("status").textContent = m.img ? T("отправляет фото…") : T("печатает…"); $("status").classList.add("typing");
+    const dots = add(div("msg her", `<span class="dots"><span></span><span></span><span></span></span>`));
+    await sleep(fast() ? 80 : Math.min(2200, 500 + (m.text || "").length * 22 + (m.img ? 700 : 0)));
+    dots.remove();
+    if (m.img && IMG[m.img]) {
+      const fresh = !P.seen.has(m.img); P.markSeen(m.img);
+      const vd = SET.video !== false && VIDEOS[m.img];   // есть ролик — присылает видео (сцена «он кончает» — один раз до финала)
+      const media = vd ? `<video src="${vd.src}" ${vd.once ? `poster="${vd.poster}"` : `poster="${IMG[m.img]}" loop`} muted playsinline autoplay></video>`
+                       : `<img src="${IMG[m.img]}" alt="">`;
+      const ph = add(div("photo", `${media}${fresh ? `<span class="vf-new">${T("НОВОЕ ФОТО")}</span>` : ""}`));
+      ph.querySelector("img, video").onclick = () => zoom(IMG[m.img]);
+      $("albumCount").textContent = P.seen.size;
+    }
+    if (m.img && !m.text) AU.say(m);
+    if (m.text) { add(div("msg her", esc(m.text))); AU.sfx("msg"); }
+    $("status").textContent = T("онлайн"); $("status").classList.remove("typing");
+    if (m.text) { const v = AU.say(m); if (!fast()) await v; }   // ждём, пока она договорит
+  },
+  me: (text, c) => {
+    if (c) P.markSecret(eng.nodeId, c);
+    if (c && c.if) AU.sfx("secret");   // секретный ответ
+    AU.stopVoice(); $("answers").innerHTML = ""; add(div("msg me", fmtChoice(text)));
+  },
+  coach: (text, delta) => {
+    if (!SET.coach) return;
+    const how = eng.heardAs ? `<small>${T("Мия поняла тебя как: «{t}»", { t: esc(plain(eng.heardAs)) })}</small>` : "";
+    add(div("coach " + (delta > 0 ? "good" : delta < 0 ? "bad" : ""), I("coach", 16) + `<span>${how}${esc(text)}</span>`));
+  },
+  choices: visible => { list = visible; eng.heardAs = null; renderAnswers(); autoMove(); },
+  final: (end, S) => showFinal(end, S)
+};
+
+// Ответы: готовые кнопки или свой текст — по настройке; переключается на лету.
+function renderAnswers() {
+  const box = $("answers");
+  if (!eng || eng.busy || !list.length) { box.innerHTML = ""; return; }
+  if (SET.answers === "text") {
+    QuestCommon.textBox(box, list, { hintsOpen, focus: !fast(),
+      onChip: c => { hintsOpen = false; eng.choose(c); },
+      onSend: t => send(t) });
+  } else {
+    box.innerHTML = "";
+    list.forEach(c => {
+      const b = document.createElement("button");
+      b.className = "choice"; b.innerHTML = fmtChoice(c.text);
+      b.onclick = () => eng.choose(c); box.appendChild(b);
+    });
+  }
+}
+async function send(text) {
+  try {
+    await QuestCommon.hear(eng, text, res => { hintsOpen = res.kind === "unclear"; });
+  } catch (e) {
+    add(div("coach bad", I("alert", 16) + `<span>${esc(e.message)}</span>`)); renderAnswers();
+  }
+}
+function autoMove() {   // проверка без рук: ?auto=best&steps=N (кнопки) или ?script=N (свой текст)
+  if (AUTO && autoLeft-- > 0) {
+    const key = c => (c.delta || 0) * (AUTO === "worst" ? -1 : 1);
+    setTimeout(() => eng.choose(list.reduce((a, c) => key(c) > key(a) ? c : a, list[0])), 30);
+  } else if (scriptLeft-- > 0 && scriptAt < QuestCommon.SCRIPT.length) {
+    setTimeout(() => send(QuestCommon.SCRIPT[scriptAt++]), 30);
+  }
+}
+
+function showIntro() {   // стартовый экран — общий с «Игрой» (QuestCommon.intro)
+  $("intro").classList.add("on");
+  QuestCommon.intro($("intro"), { Q, img: IMG[Q.heroine.img], view: "chat", s: SET, audio: AU, P,
+    onStart: () => { AU.unlock(); $("intro").classList.remove("on"); begin(); },
+    onSettings: redraw => openSettings(redraw) });
+}
+function openSettings(onClose) {
+  QuestCommon.openSettings(SET, () => renderAnswers(),
+    { fastLabel: "Без пауз «печатает…»", audio: AU, video: Object.keys(VIDEOS).length > 0, onClose: () => { sndIcon(); if (onClose) onClose(); } });
+}
+function begin() {
+  P.startRun(); $("chat").innerHTML = ""; $("answers").innerHTML = ""; $("albumCount").textContent = P.seen.size;
+  hintsOpen = false; meterNow = null; list = [];
+  eng = new QuestEngine(Q, UI);
+  if (PARAMS.get("mood")) eng.rollPick = o => o.find(f => f.endsWith(PARAMS.get("mood"))) || o[0];   // ?mood=shy — для проверок
+  PARAMS.get("from") ? eng.startAt(PARAMS.get("from")) : eng.start();   // студия: «пройти отсюда»
+}
+function showFinal(end, S) {
+  $("answers").innerHTML = ""; P.markEnd(end.kind); AU.final(end);
+  const good = S.notes.filter(n => n.delta > 0), bad = S.notes.filter(n => n.delta < 0);
+  $("finalCard").innerHTML = `
+    ${QuestCommon.starsHTML(end.stars, 5, 28)}
+    <h1 class="vf-h1"><span class="acc">${esc(end.title)}</span></h1><p class="vf-text">${esc(end.text)}</p>${QuestCommon.moodHTML(Q, S)}
+    <div class="vf-chips" style="margin-top:14px">${Object.entries(S.meters).map(([m, v]) =>
+      `<span class="vf-chip">${esc(Q.meters[m].label)}: <b>${v}</b></span>`).join("")}
+      <span class="vf-chip">${I("camera", 14)}${T("Фото за это свидание: {n}", { n: S.seen.length })}</span></div>
+    ${good.length ? `<h2 class="vf-h2">${T("Что сработало")}</h2><div class="notes">${good.map(n => `<div class="good">${esc(n.text)}</div>`).join("")}</div>` : ""}
+    ${bad.length ? `<h2 class="vf-h2">${T("Что можно лучше")}</h2><div class="notes">${bad.map(n => `<div class="bad">${esc(n.text)}</div>`).join("")}</div>` : ""}
+    ${P.finalHTML()}
+    <div class="btns"><button class="vf-btn lg" id="againBtn">${I("restart", 18)}${T("Пройти ещё раз")}</button>
+      <button class="vf-btn ghost lg" id="finAlbum">${I("album", 18)}${T("Альбом фото")}</button>
+      <a class="vf-btn ghost lg" href="/">${I("grid", 18)}${T("Все свидания")}</a></div>`;
+  $("final").classList.add("on");
+  $("againBtn").onclick = () => { $("final").classList.remove("on"); begin(); };
+  $("finAlbum").onclick = showAlbum;
+}
+function showAlbum() {
+  const shots = Object.keys(Q.shots), got = P.seen;
+  $("albumCard").innerHTML = `<h1 class="vf-h1">${T("Альбом")}</h1><p class="vf-text">${T("Собрано {a} из {b} за все прохождения.", { a: got.size, b: shots.length })}
+      ${T("Разные ответы и секреты открывают разные фото.")}</p>
+    <div class="grid">${shots.map(s => got.has(s) && IMG[s] ? `<div class="cell"><img src="${IMG[s]}" data-src="${IMG[s]}" alt="">${
+      P.runNewSeen.has(s) ? `<span class="vf-new">${T("НОВОЕ")}</span>` : ""}</div>`
+      : `<div class="cell">${I("lock", 20)}</div>`).join("")}</div>
+    <div class="btns"><button class="vf-btn ghost lg" id="closeAlbum">${I("back", 18)}${T("Назад")}</button></div>`;
+  $("album").classList.add("on");
+  $("albumCard").querySelectorAll("img").forEach(im => im.onclick = () => zoom(im.dataset.src));
+  $("closeAlbum").onclick = () => $("album").classList.remove("on");
+}
+function zoom(src) { $("lightbox").querySelector("img").src = src; $("lightbox").classList.add("on"); }
+$("lightbox").onclick = () => $("lightbox").classList.remove("on");
+$("albumBtn").onclick = () => eng && showAlbum();
+$("setBtn").onclick = () => openSettings();
+const sndIcon = () => { $("sndBtn").innerHTML = I(AU.set.on ? "volume" : "mute"); $("sndBtn").classList.toggle("off", !AU.set.on); };
+$("sndBtn").onclick = () => { AU.unlock(); AU.toggle(); sndIcon(); };
+$("restartBtn").onclick = () => { $("final").classList.remove("on"); showIntro(); };
+
+(async () => {
+  const r = await fetch(API + "/play?lang=" + SET.lang);
+  if (!r.ok) { $("intro").textContent = T("Квест не найден."); return; }
+  const data = await r.json();
+  Q = data.quest; IMG = data.images; VIDEOS = data.videos || {}; P = new QuestCommon.Progress(Q); QuestCommon.style();
+  AU = new QuestAudio(Q, data.audio); AU.onToggle = sndIcon; sndIcon();
+  $("albumCount").textContent = P.seen.size;
+  $("name").textContent = Q.heroine.name; $("ava").src = IMG[Q.heroine.img];
+  showIntro();
+  QuestCommon.ageGate();   // «мне есть 18» — один раз
+  if (AUTO || scriptLeft || PARAMS.get("from")) { $("intro").classList.remove("on"); begin(); }
+  if (PARAMS.get("review") === "1") QuestCommon.reviewBar(() => eng && eng.nodeId, API, Q);   // студия: режим проверки
+})();
+</script>
+</body>
+</html>

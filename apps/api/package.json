@@ -10,7 +10,8 @@
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:seed": "npx --yes tsx@latest prisma/seed.ts",
-    "seed:elements": "npx --yes tsx@latest prisma/seed-generation-elements.ts"
+    "seed:elements": "npx --yes tsx@latest prisma/seed-generation-elements.ts",
+    "games:import": "npx --yes tsx@latest src/games/import-games.ts"
   },
   "prisma": {
     "seed": "npx --yes tsx@latest prisma/seed.ts"

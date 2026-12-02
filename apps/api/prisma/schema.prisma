@@ -57,6 +57,7 @@ model User {
   telegramBots     TelegramBot[]
   payments         Payment[]
   siteSubscription SiteSubscription?
+  gameProgress     GameProgress[]
 
   @@map("users")
 }
@@ -1298,4 +1299,40 @@ model SiteSubscription {
   @@unique([provider, externalSubscriptionId])
   @@index([status, expiresAt])
   @@map("site_subscriptions")
+}
+
+// ─── Игры-свидания (пакет студии квестов) ───────────────────────
+// Файлы игры лежат в S3 под games/<id>/<version>/…; здесь — реестр и прогресс.
+
+model Game {
+  id            String   @id // латиница из game.json (svidanie-v-parke)
+  activeVersion String   @map("active_version")
+  // Предыдущая версия: файлы остаются в S3 до конца открытых сессий
+  prevVersion   String?  @map("prev_version")
+  title         Json // {ru, en}
+  // game.json без списка файлов (главы, героиня, обложка, stats, nsfw_images)
+  manifest      Json
+  enabled       Boolean  @default(true)
+  sort          Int      @default(0)
+  importedAt    DateTime @default(now()) @map("imported_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  progress GameProgress[]
+
+  @@map("games")
+}
+
+model GameProgress {
+  userId     String   @map("user_id") @db.Uuid
+  gameId     String   @map("game_id")
+  // Коллекция проигрывателя: {seen[], ends[], secrets[], runs}
+  collection Json     @default("{}")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gameId])
+  @@map("game_progress")
 }

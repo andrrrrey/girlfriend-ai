@@ -1057,4 +1057,19 @@ export const de: Record<keyof typeof en, string> = {
   "cs.like.slow_burn": "Langsames Annähern",
   "cs.like.taking_lead": "Die Führung übernehmen",
   "cs.like.being_led": "Geführt werden",
+
+  // Игры-свидания (/games)
+  "nav.dates": "Dates",
+  "games.title": "Interaktive Dates",
+  "games.subtitle": "Story-Spiele 18+: Deine Antworten entscheiden, wie das Date endet. Wähle fertige Antworten oder schreib eigene.",
+  "games.playNovel": "Spielen",
+  "games.playChat": "Chat-Modus",
+  "games.free": "kostenlos",
+  "games.endings": "Enden {a}/{b}",
+  "games.heroine": "{name}, {age}",
+  "games.premiumNote": "Das erste Kapitel ist kostenlos. Der Rest der Geschichte ist in Premium enthalten.",
+  "games.empty": "Noch keine Dates — bald verfügbar.",
+  "games.sfw": "Dates sind 18+-Inhalte. Aktiviere den NSFW-Modus zum Spielen.",
+  "games.adultOnly": "Dates sind nur für Nutzer ab 18 verfügbar.",
+  "games.langNote": "Die Spiele sind auf Englisch und Russisch verfügbar.",
 };

@@ -17,6 +17,7 @@ export type AdminTab =
   | "media-cache"
   | "proactive"
   | "blog"
+  | "games"
   | "voices"
   | "engagement"
   | "autogen"
@@ -39,6 +40,7 @@ const TABS: { id: AdminTab; label: string; href: string }[] = [
   { id: "media-cache", label: "Кэш", href: "/admin/media-cache" },
   { id: "proactive", label: "Пишет первой", href: "/admin/proactive" },
   { id: "blog", label: "Записи блога", href: "/admin/blog" },
+  { id: "games", label: "Игры", href: "/admin/games" },
   { id: "voices", label: "Голоса", href: "/admin/voices" },
   { id: "engagement", label: "Вовлечённость", href: "/admin/engagement" },
   { id: "gentest", label: "Тест генераций", href: "/admin/gentest" },

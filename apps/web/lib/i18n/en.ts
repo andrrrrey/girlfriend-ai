@@ -1055,4 +1055,19 @@ export const en = {
   "cs.like.slow_burn": "Slow burn",
   "cs.like.taking_lead": "Taking the lead",
   "cs.like.being_led": "Being led",
+
+  // Игры-свидания (/games)
+  "nav.dates": "Dates",
+  "games.title": "Interactive dates",
+  "games.subtitle": "Story games 18+: your answers decide how the date ends. Pick ready answers or write your own.",
+  "games.playNovel": "Play",
+  "games.playChat": "Chat mode",
+  "games.free": "free",
+  "games.endings": "Endings {a}/{b}",
+  "games.heroine": "{name}, {age}",
+  "games.premiumNote": "The first chapter is free. The rest of the story is included in Premium.",
+  "games.empty": "No dates yet — they are coming soon.",
+  "games.sfw": "Dates are 18+ content. Turn on NSFW mode to play.",
+  "games.adultOnly": "Dates are available to users 18+ only.",
+  "games.langNote": "The games are available in English and Russian.",
 } as const;

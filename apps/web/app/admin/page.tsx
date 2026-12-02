@@ -54,6 +54,27 @@ const SETTING_GROUPS = [
     ],
   },
   {
+    title: "Игры-свидания: живой ИИ",
+    subtitle:
+      "Режим «свой текст» в играх-свиданиях (/games): героиня отвечает своими словами, оставаясь в сцене, и сама решает, когда перейти дальше — решение проверяет код. Модель идёт через OpenRouter (нужен ключ выше); не ответила за таймаут — фраза понимается простой программой по словам. Расходы не списываются с кредитов игроков. Лимит — 20 сообщений в минуту на игрока.",
+    keys: [
+      { key: "GAMES_AI_ENABLED", label: "Включить живой ИИ", type: "select", options: ["false", "true"] },
+      {
+        key: "GAMES_AI_MODEL",
+        label:
+          "Модель OpenRouter. Нужна модель, которая пишет по-русски, разрешает 18+ и строго отдаёт JSON. Пусто = mistralai/mistral-small-3.2-24b-instruct",
+        type: "text",
+      },
+      {
+        key: "GAMES_AI_ACCESS",
+        label: "Кому включён (users — вошедшим, premium — только с подпиской, all — и гостям)",
+        type: "select",
+        options: ["users", "premium", "all"],
+      },
+      { key: "GAMES_AI_TIMEOUT_MS", label: "Сколько ждать модель, мс (по умолчанию 4000)", type: "text" },
+    ],
+  },
+  {
     title: "OpenAI",
     subtitle: "Параметры интеграции с OpenAI",
     keys: [

@@ -1057,4 +1057,19 @@ export const ru: Record<keyof typeof en, string> = {
   "cs.like.slow_burn": "Медленное сближение",
   "cs.like.taking_lead": "Вести самой",
   "cs.like.being_led": "Когда ведут её",
+
+  // Игры-свидания (/games)
+  "nav.dates": "Свидания",
+  "games.title": "Интерактивные свидания",
+  "games.subtitle": "Сюжетные игры 18+: от твоих ответов зависит, чем закончится свидание. Выбирай готовые ответы или пиши свои.",
+  "games.playNovel": "Играть",
+  "games.playChat": "Переписка",
+  "games.free": "бесплатно",
+  "games.endings": "Финалы {a}/{b}",
+  "games.heroine": "{name}, {age}",
+  "games.premiumNote": "Первая глава — бесплатно. Продолжение истории — в Premium.",
+  "games.empty": "Свиданий пока нет — скоро появятся.",
+  "games.sfw": "Свидания — контент 18+. Включите режим NSFW, чтобы играть.",
+  "games.adultOnly": "Свидания доступны только пользователям 18+.",
+  "games.langNote": "Игры доступны на русском и английском.",
 };

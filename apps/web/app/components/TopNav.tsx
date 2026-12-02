@@ -159,6 +159,7 @@ export default function TopNav({ onMenuToggle }: { onMenuToggle?: () => void }) 
         <a href="/guide">{t("topnav.guide")}</a>
         <a href="/subscription">{t("topnav.subscription")}</a>
         <a href="/characters">{t("topnav.characters")}</a>
+        <a href="/games">{t("nav.dates")}</a>
       </nav>
       <div className="topnav-buttons">
         <ContentModeToggle />

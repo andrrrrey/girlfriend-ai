@@ -57,6 +57,32 @@ export class S3Service {
     return { body: response.Body as Readable, contentType: response.ContentType };
   }
 
+  /**
+   * Часть объекта для отдачи видео кусками (HTTP Range). range — значение заголовка Range как есть
+   * ("bytes=0-1023"); без него — объект целиком. Возвращает данные для 200/206-ответа.
+   */
+  async getObjectRange(
+    key: string,
+    range?: string,
+  ): Promise<{
+    body: Readable;
+    contentType?: string;
+    contentLength?: number;
+    contentRange?: string;
+    etag?: string;
+  }> {
+    if (!this.s3) throw new Error("S3 is not configured");
+    const command = new GetObjectCommand({ Bucket: this.bucket, Key: key, ...(range ? { Range: range } : {}) });
+    const r = await this.s3.send(command);
+    return {
+      body: r.Body as Readable,
+      contentType: r.ContentType,
+      contentLength: r.ContentLength,
+      contentRange: r.ContentRange,
+      etag: r.ETag,
+    };
+  }
+
   /** Загружает буфер в S3 по указанному ключу. */
   async putObject(
     key: string,

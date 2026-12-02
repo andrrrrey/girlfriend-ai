@@ -126,3 +126,6 @@ clickhouse-data/
 
 # Large data dump imported via scripts/import-articles.js (~89 MB) — keep out of git
 /articles.sql
+
+# Распакованный пакет игр студии (импортируется в S3 командой games:import)
+.games-package/
