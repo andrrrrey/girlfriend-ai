@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth";
-import { apiFetch } from "../../../lib/api";
+import { ApiError, apiFetch } from "../../../lib/api";
 import { adminStyles } from "../admin-styles";
 import { AdminTabs } from "../AdminTabs";
 
@@ -51,6 +51,16 @@ const STATE_LABEL: Record<UploadStatus["state"], string> = {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Понятный текст ошибки: у ответов прокси (413, 502…) часто нет ни JSON, ни statusText. */
+function describe(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 413) return "413: сервер не принимает такой большой запрос (лимит прокси перед сайтом)";
+    if (err.status === 401 || err.status === 403) return `${err.status}: нет прав администратора или сессия истекла — войдите заново`;
+    return `${err.status}: ${err.message || "ошибка сервера"}`;
+  }
+  return err instanceof Error ? err.message || "ошибка сети" : String(err);
+}
+
 /** Загрузка zip-пакета студии кусками и ожидание установки. */
 function PackageUpload({ onInstalled }: { onInstalled: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -73,7 +83,10 @@ function PackageUpload({ onInstalled }: { onInstalled: () => void }) {
         "/admin/games/upload",
         { method: "POST", body: JSON.stringify({ size: file.size, name: file.name }) },
       );
-      for (let n = 0; n < parts; n++) {
+      // куски по ~1 МБ (лимит прокси перед сайтом), по несколько параллельно
+      let next = 0;
+      let bytes = 0;
+      const sendPart = async (n: number) => {
         const blob = file.slice(n * chunkSize, Math.min(file.size, (n + 1) * chunkSize));
         for (let attempt = 1; ; attempt++) {
           try {
@@ -84,12 +97,19 @@ function PackageUpload({ onInstalled }: { onInstalled: () => void }) {
             });
             break;
           } catch (err) {
-            if (attempt >= 3) throw err;
+            // 4xx (кроме 408/429) повторять бесполезно
+            const status = err instanceof ApiError ? err.status : 0;
+            if (attempt >= 4 || (status >= 400 && status < 500 && status !== 408 && status !== 429)) throw err;
             await sleep(1500 * attempt);
           }
         }
-        setSent(Math.min(file.size, (n + 1) * chunkSize));
-      }
+        bytes += blob.size;
+        setSent(bytes);
+      };
+      const worker = async () => {
+        while (next < parts) await sendPart(next++);
+      };
+      await Promise.all(Array.from({ length: Math.min(4, parts) }, worker));
       let st = await apiFetch<UploadStatus>(`/admin/games/upload/${uploadId}/finish`, {
         method: "POST",
         body: JSON.stringify({ disabled: hidden, force }),
@@ -112,7 +132,7 @@ function PackageUpload({ onInstalled }: { onInstalled: () => void }) {
         if (fileRef.current) fileRef.current.value = "";
       }
     } catch (err: any) {
-      setError(err.message || String(err));
+      setError(describe(err));
     } finally {
       setBusy(false);
     }

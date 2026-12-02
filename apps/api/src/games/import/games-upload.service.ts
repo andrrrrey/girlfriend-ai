@@ -1,7 +1,7 @@
 /**
  * Установка игр загрузкой zip-пакета студии в админке (без доступа к серверу).
  *
- * Браузер шлёт zip кусками по CHUNK_SIZE (так не упираемся в лимиты тела запроса у прокси), каждый кусок —
+ * Браузер шлёт zip кусками по CHUNK_SIZE < 1 МБ (лимит тела запроса у прокси перед сайтом), каждый кусок —
  * отдельный объект в S3. Поэтому неважно, на какой экземпляр api попал запрос: всё состояние — в S3
  * (games-uploads/<uploadId>/part-…, status.json). По команде «готово» один экземпляр собирает zip во
  * временную папку, распаковывает, проверяет и заливает игры (import/package-import.ts), пишет ход в status.json;
@@ -18,7 +18,8 @@ import { S3Service } from "../../s3/s3.service";
 import { importPackage, type ImportResult } from "./package-import";
 import { extractGamesPackage } from "./zip";
 
-export const CHUNK_SIZE = 8 * 1024 * 1024;
+// Перед сайтом стоит обратный прокси (Angie/nginx) с лимитом тела запроса по умолчанию 1 МБ — кусок меньше него.
+export const CHUNK_SIZE = 900 * 1024;
 const MAX_ZIP = 2 * 1024 * 1024 * 1024;
 const MAX_LOG = 300;
 const PREFIX = "games-uploads/";
