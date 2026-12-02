@@ -3,6 +3,8 @@ import {
   S3Client,
   GetObjectCommand,
   PutObjectCommand,
+  HeadObjectCommand,
+  DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Readable } from "stream";
@@ -99,6 +101,33 @@ export class S3Service {
       CacheControl: cacheControl,
     });
     await this.s3.send(command);
+  }
+
+  /** Есть ли объект с таким ключом. */
+  async exists(key: string): Promise<boolean> {
+    if (!this.s3) throw new Error("S3 is not configured");
+    try {
+      await this.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return true;
+    } catch (e) {
+      const err = e as { name?: string; $metadata?: { httpStatusCode?: number } };
+      if (err.name === "NotFound" || err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404) return false;
+      throw e;
+    }
+  }
+
+  /** Объект целиком в память (для небольших служебных файлов). */
+  async getObjectBuffer(key: string): Promise<Buffer> {
+    const { body } = await this.getObject(key);
+    const chunks: Buffer[] = [];
+    for await (const c of body) chunks.push(Buffer.from(c as Buffer));
+    return Buffer.concat(chunks);
+  }
+
+  /** Удаляет объект (отсутствующий — не ошибка). */
+  async deleteObject(key: string): Promise<void> {
+    if (!this.s3) throw new Error("S3 is not configured");
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   /** Извлекает S3-ключ из полного публичного URL */

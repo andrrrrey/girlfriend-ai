@@ -2,9 +2,9 @@
 
 /**
  * Админка игр-свиданий: установленные игры, версии, включение на витрине и порядок.
- * Установка и обновление — из пакета студии командой games:import (docs/games.md).
+ * Установка и обновление — загрузкой zip-пакета студии прямо здесь (docs/games.md).
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth";
 import { apiFetch } from "../../../lib/api";
@@ -25,6 +25,151 @@ interface AdminGame {
   stats: Record<string, unknown>;
   cover: string;
   players: number;
+}
+
+interface UploadStatus {
+  id: string;
+  name: string;
+  size: number;
+  state: "uploading" | "queued" | "unpacking" | "checking" | "uploading_s3" | "done" | "error";
+  done: number;
+  total: number;
+  log: string[];
+  error?: string;
+  updatedAt: string;
+}
+
+const STATE_LABEL: Record<UploadStatus["state"], string> = {
+  uploading: "Загрузка на сервер",
+  queued: "В очереди",
+  unpacking: "Распаковка",
+  checking: "Проверка файлов",
+  uploading_s3: "Заливка файлов игры",
+  done: "Готово",
+  error: "Ошибка",
+};
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Загрузка zip-пакета студии кусками и ожидание установки. */
+function PackageUpload({ onInstalled }: { onInstalled: () => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [force, setForce] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(0);
+  const [status, setStatus] = useState<UploadStatus | null>(null);
+  const [error, setError] = useState("");
+
+  const run = async () => {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    setStatus(null);
+    setSent(0);
+    try {
+      const { uploadId, chunkSize, parts } = await apiFetch<{ uploadId: string; chunkSize: number; parts: number }>(
+        "/admin/games/upload",
+        { method: "POST", body: JSON.stringify({ size: file.size, name: file.name }) },
+      );
+      for (let n = 0; n < parts; n++) {
+        const blob = file.slice(n * chunkSize, Math.min(file.size, (n + 1) * chunkSize));
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await apiFetch(`/admin/games/upload/${uploadId}/${n}`, {
+              method: "PUT",
+              body: blob,
+              headers: { "Content-Type": "application/octet-stream" },
+            });
+            break;
+          } catch (err) {
+            if (attempt >= 3) throw err;
+            await sleep(1500 * attempt);
+          }
+        }
+        setSent(Math.min(file.size, (n + 1) * chunkSize));
+      }
+      let st = await apiFetch<UploadStatus>(`/admin/games/upload/${uploadId}/finish`, {
+        method: "POST",
+        body: JSON.stringify({ disabled: hidden, force }),
+      });
+      setStatus(st);
+      let misses = 0;
+      while (st.state !== "done" && st.state !== "error") {
+        await sleep(2000);
+        try {
+          st = await apiFetch<UploadStatus>(`/admin/games/upload/${uploadId}`);
+          setStatus(st);
+          misses = 0;
+        } catch (err) {
+          if (++misses >= 10) throw err;
+        }
+      }
+      if (st.state === "done") {
+        onInstalled();
+        setFile(null);
+        if (fileRef.current) fileRef.current.value = "";
+      }
+    } catch (err: any) {
+      setError(err.message || String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+  const mb = (n: number) => (n / 1048576).toFixed(1);
+
+  return (
+    <div style={{ border: "1px solid #252525", borderRadius: 10, padding: 14, margin: "12px 0 18px" }}>
+      <div style={{ fontWeight: 700, color: "#fff", marginBottom: 8 }}>Установить или обновить игры</div>
+      <p style={{ color: "#969696", fontSize: 12, lineHeight: 1.5, margin: "0 0 10px" }}>
+        Загрузите zip-пакет из студии квестов как есть. Сервер проверит целостность каждого файла, зальёт игры и
+        переключит их на новую версию; прежняя версия остаётся. Уже установленная версия не перезаливается.
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".zip,application/zip"
+          disabled={busy}
+          onChange={(e) => setFile(e.target.files?.[0] || null)}
+          style={{ color: "#ddd", fontSize: 12 }}
+        />
+        <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, color: "#ddd" }}>
+          <input type="checkbox" checked={hidden} disabled={busy} onChange={(e) => setHidden(e.target.checked)} />
+          новые игры пока не показывать на витрине
+        </label>
+        <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, color: "#ddd" }}>
+          <input type="checkbox" checked={force} disabled={busy} onChange={(e) => setForce(e.target.checked)} />
+          перезалить файлы, даже если версия уже есть
+        </label>
+        <button style={adminStyles.button} disabled={!file || busy} onClick={run}>
+          {busy ? "Идёт установка…" : "Загрузить и установить"}
+        </button>
+      </div>
+      {file && busy && !status && (
+        <div style={{ marginTop: 10, fontSize: 12, color: "#ddd" }}>
+          Загрузка на сервер: {mb(sent)} из {mb(file.size)} МБ ({pct(sent, file.size)}%)
+        </div>
+      )}
+      {status && (
+        <div style={{ marginTop: 10, fontSize: 12, color: "#ddd" }}>
+          <div style={{ color: status.state === "error" ? "#ff6b6b" : status.state === "done" ? "#5bd18b" : "#ddd" }}>
+            {STATE_LABEL[status.state]}
+            {status.total ? `: ${status.done} из ${status.total} (${pct(status.done, status.total)}%)` : ""}
+          </div>
+          {status.log.length > 0 && (
+            <pre style={{ whiteSpace: "pre-wrap", background: "#111", padding: 10, borderRadius: 6, maxHeight: 260, overflow: "auto", marginTop: 6 }}>
+              {status.log.join("\n")}
+            </pre>
+          )}
+        </div>
+      )}
+      {error && <div style={{ ...adminStyles.error, marginTop: 10 }}>{error}</div>}
+    </div>
+  );
 }
 
 const cell: React.CSSProperties = { padding: "10px 8px", borderBottom: "1px solid #252525", fontSize: 12, color: "#ddd", verticalAlign: "top" };
@@ -77,10 +222,9 @@ export default function AdminGamesPage() {
         <div style={adminStyles.card}>
           <h1 style={adminStyles.title}>Игры-свидания</h1>
           <p style={{ ...adminStyles.subtitle, fontSize: 12, lineHeight: 1.5 }}>
-            Игры приходят пакетом из студии квестов. Установка и обновление:{" "}
-            <code>pnpm --filter api games:import &lt;папка пакета&gt;</code> — проверяет целостность, заливает файлы
-            в S3 и переключает версию. Без Premium доступны только бесплатные главы.
+            Игры приходят zip-пакетом из студии квестов. Без Premium доступны только бесплатные главы.
           </p>
+          <PackageUpload onInstalled={load} />
           {error && <div style={adminStyles.error}>{error}</div>}
           {!games.length ? (
             <p style={{ color: "#aaa", fontSize: 12 }}>Игр пока нет.</p>
