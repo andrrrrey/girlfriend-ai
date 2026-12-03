@@ -55,6 +55,11 @@ export class ProductDto {
 
   @IsInt()
   sortOrder!: number;
+
+  /** Выбран заранее на витрине. Не передан — при изменении остаётся как был. */
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
 }
 
 export class PaymentRefundDto {

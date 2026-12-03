@@ -150,13 +150,27 @@ export class PaymentsAdminService {
   }
 
   createProduct(dto: ProductDto) {
-    return this.prisma.billingProduct.create({ data: this.productData(dto) });
+    const data = { ...this.productData(dto), isDefault: dto.isDefault ?? false };
+    if (!data.isDefault) return this.prisma.billingProduct.create({ data });
+    // Пакет по умолчанию один на тип: снимаем отметку с прежнего в той же транзакции.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.billingProduct.updateMany({ where: { kind: data.kind, isDefault: true }, data: { isDefault: false } });
+      return tx.billingProduct.create({ data });
+    });
   }
 
   async updateProduct(id: string, dto: ProductDto) {
     const existing = await this.prisma.billingProduct.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Product not found");
-    return this.prisma.billingProduct.update({ where: { id }, data: this.productData(dto) });
+    const data = { ...this.productData(dto), isDefault: dto.isDefault ?? existing.isDefault ?? false };
+    if (!data.isDefault) return this.prisma.billingProduct.update({ where: { id }, data });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.billingProduct.updateMany({
+        where: { kind: data.kind, isDefault: true, id: { not: id } },
+        data: { isDefault: false },
+      });
+      return tx.billingProduct.update({ where: { id }, data });
+    });
   }
 
   private productData(dto: ProductDto) {

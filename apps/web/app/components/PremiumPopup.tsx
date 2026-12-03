@@ -88,7 +88,7 @@ export default function PremiumPopup({ limitType, limit, used, onClose }: Props)
         </div>
 
         <div style={s.buttons}>
-          <button style={s.primaryBtn} onClick={() => { onClose(); router.push(limitType === "credits" ? "/subscription#credits" : "/subscription"); }}>
+          <button style={s.primaryBtn} onClick={() => { onClose(); router.push(limitType === "credits" ? "/tokens" : "/subscription"); }}>
             {t("premium.getPremium")}
           </button>
           <button style={s.secondaryBtn} onClick={onClose}>

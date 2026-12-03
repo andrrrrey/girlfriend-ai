@@ -5,7 +5,8 @@
  * Удаление жёсткое — soft-delete не требуется.
  */
 
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma.service";
 import { CreateVoiceDto } from "./dto/create-voice.dto";
 import { UpdateVoiceDto } from "./dto/update-voice.dto";
@@ -40,31 +41,51 @@ export class VoicesService {
   }
 
   async create(dto: CreateVoiceDto) {
-    return this.prisma.voice.create({
-      data: {
-        name: dto.name,
-        voiceId: dto.voiceId,
-        order: dto.order ?? 0,
-        isActive: dto.isActive ?? true,
-      },
-    });
+    return this.prisma.voice
+      .create({
+        data: {
+          name: dto.name,
+          voiceId: dto.voiceId,
+          order: dto.order ?? 0,
+          isActive: dto.isActive ?? true,
+          code: dto.code || null,
+          description: dto.description ?? {},
+          tags: dto.tags ?? [],
+          samples: dto.samples ?? {},
+        },
+      })
+      .catch(rethrowDuplicateCode);
   }
 
   async update(id: string, dto: UpdateVoiceDto) {
     await this.getById(id);
-    return this.prisma.voice.update({
-      where: { id },
-      data: {
-        name: dto.name,
-        voiceId: dto.voiceId,
-        order: dto.order,
-        isActive: dto.isActive,
-      },
-    });
+    return this.prisma.voice
+      .update({
+        where: { id },
+        data: {
+          name: dto.name,
+          voiceId: dto.voiceId,
+          order: dto.order,
+          isActive: dto.isActive,
+          code: dto.code === undefined ? undefined : dto.code || null,
+          description: dto.description,
+          tags: dto.tags,
+          samples: dto.samples,
+        },
+      })
+      .catch(rethrowDuplicateCode);
   }
 
   async remove(id: string) {
     await this.getById(id);
     await this.prisma.voice.delete({ where: { id } });
   }
+}
+
+/** Повтор кода голоса (уникальный индекс) — 409 вместо 500. */
+function rethrowDuplicateCode(err: unknown): never {
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    throw new ConflictException("Voice code already exists");
+  }
+  throw err;
 }

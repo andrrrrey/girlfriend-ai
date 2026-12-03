@@ -32,6 +32,7 @@ function PaymentReturn() {
   const { user, loading, refreshProfile } = useAuth();
   const paymentId = useSearchParams().get("paymentId");
   const [status, setStatus] = useState<PaymentStatus | null>(null);
+  const [productKind, setProductKind] = useState<"credits" | "premium" | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
 
@@ -51,6 +52,7 @@ function PaymentReturn() {
         const payment = await payments.get(paymentId);
         if (cancelled) return;
         setStatus(payment.status);
+        setProductKind(payment.productKind);
         if (!PROCESSING_STATUSES.includes(payment.status)) {
           if (payment.status === "paid") {
             notifyWalletChanged();
@@ -95,9 +97,13 @@ function PaymentReturn() {
     <div className="pay-return">
       <h1 className="pay-return-title">{t("pay.returnTitle")}</h1>
       <p className="pay-return-text" aria-live="polite">{text}</p>
-      <Link className="pay-return-link" href={!loading && !user ? "/login" : "/subscription"}>
-        {!loading && !user ? t("pay.loginRequired") : t("pay.backToSubscription")}
-      </Link>
+      {!loading && !user ? (
+        <Link className="pay-return-link" href="/login">{t("pay.loginRequired")}</Link>
+      ) : productKind === "credits" ? (
+        <Link className="pay-return-link" href="/tokens">{t("pay.backToTokens")}</Link>
+      ) : (
+        <Link className="pay-return-link" href="/subscription">{t("pay.backToSubscription")}</Link>
+      )}
     </div>
   );
 }

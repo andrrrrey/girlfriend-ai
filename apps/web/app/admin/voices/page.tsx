@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth";
-import { admin, type Voice } from "../../../lib/api";
+import { admin, type Voice, type VoiceInput } from "../../../lib/api";
+import type { Lang } from "../../../lib/i18n";
 import { adminStyles } from "../admin-styles";
 import { AdminTabs } from "../AdminTabs";
 
@@ -71,6 +72,10 @@ const s: Record<string, React.CSSProperties> = {
     fontFamily: "inherit",
     outline: "none",
   },
+  label: { color: "#848484", fontSize: 12, width: 110, flexShrink: 0 },
+  langTag: { color: "#848484", fontSize: 12, width: 28, flexShrink: 0, textTransform: "uppercase" },
+  section: { color: "#ccc", fontSize: 13, fontWeight: 600, marginTop: 4 },
+  meta: { color: "#666", fontSize: 12 },
   checkRow: { display: "flex", alignItems: "center", gap: 8, color: "#ccc", fontSize: 13 },
   saveBtn: {
     padding: "8px 20px",
@@ -95,14 +100,33 @@ const s: Record<string, React.CSSProperties> = {
   },
 };
 
+const LANGS: Lang[] = ["en", "ru", "de", "fr"];
+type LangMap = Record<Lang, string>;
+const emptyLangMap = (): LangMap => ({ en: "", ru: "", de: "", fr: "" });
+
 interface FormState {
   name: string;
   voiceId: string;
   order: string;
   isActive: boolean;
+  code: string;
+  tags: string;
+  description: LangMap;
+  samples: LangMap;
 }
 
-const emptyForm: FormState = { name: "", voiceId: "", order: "0", isActive: true };
+const emptyForm: FormState = {
+  name: "", voiceId: "", order: "0", isActive: true, code: "", tags: "",
+  description: emptyLangMap(), samples: emptyLangMap(),
+};
+
+/** Пустые строки не сохраняем: на сайте отсутствие образца = нет кнопки Play. */
+const compactLangMap = (m: LangMap): Partial<LangMap> =>
+  Object.fromEntries(LANGS.filter((l) => m[l].trim()).map((l) => [l, m[l].trim()]));
+
+/** Стандартные пути образцов из архива голосов: /voices/<code>_<lang>.mp3. */
+const defaultSamples = (code: string): LangMap =>
+  Object.fromEntries(LANGS.map((l) => [l, `/voices/${code}_${l}.mp3`])) as LangMap;
 
 const badgeStyle = (active: boolean): React.CSSProperties => ({
   fontSize: 11,
@@ -151,7 +175,16 @@ export default function AdminVoicesPage() {
 
   const openEdit = (v: Voice) => {
     setEditing(v);
-    setForm({ name: v.name, voiceId: v.voiceId, order: String(v.order), isActive: v.isActive });
+    setForm({
+      name: v.name,
+      voiceId: v.voiceId,
+      order: String(v.order),
+      isActive: v.isActive,
+      code: v.code ?? "",
+      tags: (v.tags ?? []).join(", "),
+      description: { ...emptyLangMap(), ...(v.description ?? {}) },
+      samples: { ...emptyLangMap(), ...(v.samples ?? {}) },
+    });
     setError("");
     setShowForm(true);
   };
@@ -163,11 +196,20 @@ export default function AdminVoicesPage() {
     }
     setSaving(true);
     setError("");
-    const payload = {
+    const code = form.code.trim().toLowerCase();
+    if (code && !/^[a-z0-9_-]+$/.test(code)) {
+      setError("Код — только латиница, цифры, - и _");
+      return;
+    }
+    const payload: VoiceInput = {
       name: form.name.trim(),
       voiceId: form.voiceId.trim(),
       order: Number(form.order) || 0,
       isActive: form.isActive,
+      code: code || null,
+      tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean),
+      description: compactLangMap(form.description),
+      samples: compactLangMap(form.samples),
     };
     try {
       if (editing) {
@@ -210,6 +252,8 @@ export default function AdminVoicesPage() {
               <p style={adminStyles.subtitle}>
                 Голоса, доступные при создании персонажа (Шаг 2 «Voice») и используемые для озвучки в чате.
                 Имя — то, что видит пользователь; Voice ID — идентификатор голоса из ElevenLabs.
+                Описание и образцы задаются для каждого языка сайта: на карточке голоса пользователь
+                нажимает ▶ и слышит образец на языке персонажа.
               </p>
             </div>
             {!showForm && (
@@ -220,7 +264,13 @@ export default function AdminVoicesPage() {
           <div style={s.list}>
             {voices.map((v) => (
               <div key={v.id} style={s.row}>
-                <span style={s.name}>{v.name}</span>
+                <span style={s.name}>
+                  {v.name}
+                  {v.code && <span style={{ ...s.meta, marginLeft: 8 }}>{v.code}</span>}
+                  <div style={s.meta}>
+                    Образцы: {LANGS.filter((l) => v.samples?.[l]).map((l) => l.toUpperCase()).join(" · ") || "нет"}
+                  </div>
+                </span>
                 <span style={s.vid}>{v.voiceId}</span>
                 <span style={s.order}>#{v.order}</span>
                 <span style={badgeStyle(v.isActive)}>{v.isActive ? "активен" : "скрыт"}</span>
@@ -256,6 +306,55 @@ export default function AdminVoicesPage() {
                   style={s.orderInput}
                 />
               </div>
+              <div style={s.formRow}>
+                <span style={s.label}>Код</span>
+                <input
+                  value={form.code}
+                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  placeholder="velvet"
+                  style={s.input}
+                />
+                <button
+                  type="button"
+                  style={s.smallBtn}
+                  disabled={!form.code.trim()}
+                  onClick={() => setForm({ ...form, samples: defaultSamples(form.code.trim().toLowerCase()) })}
+                >
+                  Пути образцов по коду
+                </button>
+              </div>
+              <div style={s.formRow}>
+                <span style={s.label}>Теги</span>
+                <input
+                  value={form.tags}
+                  onChange={(e) => setForm({ ...form, tags: e.target.value })}
+                  placeholder="Dominant, Role Play"
+                  style={s.input}
+                />
+              </div>
+              <div style={s.section}>Описание и образец по языкам</div>
+              {LANGS.map((l) => (
+                <div key={l} style={s.formRow}>
+                  <span style={s.langTag}>{l}</span>
+                  <input
+                    value={form.description[l]}
+                    onChange={(e) => setForm({ ...form, description: { ...form.description, [l]: e.target.value } })}
+                    placeholder="Короткое описание голоса"
+                    style={s.input}
+                  />
+                  <input
+                    value={form.samples[l]}
+                    onChange={(e) => setForm({ ...form, samples: { ...form.samples, [l]: e.target.value } })}
+                    placeholder={`/voices/<код>_${l}.mp3`}
+                    style={s.input}
+                  />
+                  {form.samples[l].trim() ? (
+                    <audio src={form.samples[l].trim()} controls preload="none" style={{ height: 32, width: 180 }} />
+                  ) : (
+                    <span style={{ width: 180 }} />
+                  )}
+                </div>
+              ))}
               <label style={s.checkRow}>
                 <input
                   type="checkbox"

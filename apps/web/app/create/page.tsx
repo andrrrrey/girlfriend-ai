@@ -22,6 +22,7 @@ import { stylePromptPrefix } from "../../lib/prompt";
 import { usePrefetchAllOptions } from "../../lib/use-prefetch-all-options";
 import type { Lang, TKey } from "../../lib/i18n";
 import { PAGE_CSS } from "./styles";
+import { onSampleState, pickSampleUrl, sampleLangFor, stopSample, toggleSample } from "./voiceSample";
 import {
   ORIENTATIONS, NATIONALITIES, LANGUAGES, ETHNICITIES, VOICES,
   EYE_COLORS, HAIR_STYLES, HAIR_COLORS, BODY_TYPES, BREAST_SIZES, BUTT_SIZES,
@@ -306,24 +307,89 @@ function populateImageCards(containerId: string, options: CharacterOption[]) {
   });
 }
 
+const escHtml = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const PLAY_SVG = '<svg class="voice-play-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>';
+const PAUSE_SVG = '<svg class="voice-play-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="3.5" width="3" height="9" rx="0.8"/><rect x="9" y="3.5" width="3" height="9" rx="0.8"/></svg>';
+
+// Голоса каталога (с образцами) — для кнопки ▶ и смены языка образца.
+let catalogVoices: Voice[] = [];
+// Голос из восстановленного черновика: каталог приходит позже восстановления.
+let wantedVoice: string | null = null;
+
+/** Язык образца для текущих значений «Язык» и «Национальность» Шага 2. */
+function currentSampleLang(): Lang {
+  const sel = (f: string) => document.querySelector<HTMLElement>(`.dropdown-container[data-field="${f}"]`)?.dataset?.selected;
+  return sampleLangFor(sel("language"), sel("nationality"));
+}
+
+/** Проставляет кнопкам ▶ URL образца на языке персонажа (после смены языка/страны). */
+function refreshVoiceSamples() {
+  const lang = currentSampleLang();
+  document.querySelectorAll<HTMLElement>("#voice-row-container .voice-play").forEach((btn) => {
+    const voice = catalogVoices.find((v) => v.id === btn.dataset.id);
+    const url = pickSampleUrl(voice?.samples, lang);
+    if (btn.dataset.url !== (url ?? "")) {
+      if (btn.classList.contains("playing") || btn.classList.contains("loading")) stopSample();
+      btn.dataset.url = url ?? "";
+    }
+    btn.dataset.lang = lang;
+  });
+}
+
+/** Отражает состояние плеера на кнопках ▶. */
+function renderSampleState(url: string | null, state: "idle" | "loading" | "playing") {
+  document.querySelectorAll<HTMLElement>("#voice-row-container .voice-play").forEach((btn) => {
+    const active = state !== "idle" && !!url && btn.dataset.url === url;
+    btn.classList.toggle("loading", active && state === "loading");
+    btn.classList.toggle("playing", active && state === "playing");
+    btn.innerHTML = active && state === "playing" ? PAUSE_SVG : PLAY_SVG;
+    const label = tr(active ? "create.voiceStop" : "create.voicePlay");
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+  });
+}
+
 // Перестраивает блок Voice (Шаг 2) голосами из каталога админки. Каждая кнопка
 // несёт имя (для отображения/превью) и data-voice-id — реальный ElevenLabs voice
 // id, который уйдёт в Character.voiceId и будет использован при озвучке в чате.
+// У голоса с образцами есть кнопка ▶: образец на языке персонажа.
 function populateVoiceCards(voices: Voice[]) {
   const container = document.getElementById("voice-row-container");
   if (!container || voices.length === 0) return;
+  stopSample();
+  catalogVoices = voices;
+  const keep = wantedVoice ?? container.querySelector<HTMLElement>(".voice-btn.selected")?.dataset.value ?? null;
+  const selectedIdx = Math.max(0, voices.findIndex((v) => v.name === keep));
+  container.classList.add("voice-grid");
   container.innerHTML = voices
     .map((v, i) => {
-      const name = v.name.replace(/"/g, "&quot;");
-      return `<div class="voice-btn${i === 0 ? " selected" : ""}" data-value="${name}" data-voice-id="${v.voiceId}">${VOICE_ICON_SVG}<span>${name}</span></div>`;
+      const name = escHtml(v.name);
+      const desc = v.description?.[currentLang] || v.description?.en || "";
+      const hasSamples = Object.values(v.samples ?? {}).some(Boolean);
+      const play = hasSamples
+        ? `<button type="button" class="voice-play" data-id="${escHtml(v.id)}" aria-label="${escHtml(tr("create.voicePlay"))}" title="${escHtml(tr("create.voicePlay"))}">${PLAY_SVG}</button>`
+        : "";
+      return `<div class="voice-btn voice-card${i === selectedIdx ? " selected" : ""}" data-value="${name}" data-voice-id="${escHtml(v.voiceId)}">${play}<div class="voice-text"><span class="voice-name">${name}</span>${desc ? `<span class="voice-desc">${escHtml(desc)}</span>` : ""}</div></div>`;
     })
     .join("");
   container.querySelectorAll<HTMLElement>(".voice-btn").forEach((btn) => {
     btn.onclick = () => {
       container.querySelectorAll(".voice-btn").forEach((b) => b.classList.remove("selected"));
       btn.classList.add("selected");
+      wantedVoice = null;
     };
   });
+  container.querySelectorAll<HTMLElement>(".voice-play").forEach((btn) => {
+    btn.onclick = (e) => {
+      // ▶ только слушает образец и не меняет выбранный голос.
+      e.stopPropagation();
+      if (btn.dataset.url) toggleSample(btn.dataset.url);
+    };
+  });
+  refreshVoiceSamples();
+  renderSampleState(null, "idle");
 }
 
 function chips(field: string, items: string[]) {
@@ -566,7 +632,8 @@ function collectFormData() {
   const cardPrompt = (f: string) => document.querySelector<HTMLElement>(`.ethnicity-grid[data-field="${f}"] .ethnicity-card.selected`)?.dataset?.prompt || undefined;
   const chipVals = (f: string) => Array.from(document.querySelectorAll<HTMLElement>(`.tags-wrap[data-field="${f}"] .tag-chip.selected`)).map((c) => c.dataset.value!);
   const pers = () => document.querySelector<HTMLElement>(".personality-card.selected")?.dataset?.value;
-  const voice = () => document.querySelector<HTMLElement>(".voice-btn.selected")?.querySelector("span")?.textContent?.trim();
+  // data-value — английское имя (у фолбэка) или имя голоса каталога; подпись может быть переведена.
+  const voice = () => document.querySelector<HTMLElement>(".voice-btn.selected")?.dataset?.value;
   // Реальный ElevenLabs voice id есть только у голосов из каталога админки.
   // У захардкоженного фолбэка его нет → voiceId undefined → голос по умолчанию.
   const voiceId = () => document.querySelector<HTMLElement>(".voice-btn.selected")?.dataset?.voiceId || undefined;
@@ -688,6 +755,7 @@ function restoreFormState(): boolean {
     restoreDropdown("orientation", d.orientation);
     restoreDropdown("nationality", d.nationality);
     restoreDropdown("language", d.language);
+    refreshVoiceSamples();
     restoreDropdown("relationshipType", d.relationshipType);
     restoreDropdown("familyStatus", d.familyStatus);
 
@@ -726,10 +794,15 @@ function restoreFormState(): boolean {
 
     // Restore voice
     if (d.voice) {
-      document.querySelectorAll<HTMLElement>(".voice-btn").forEach((b) => {
-        const name = b.querySelector("span")?.textContent?.trim();
-        b.classList.toggle("selected", name === d.voice);
-      });
+      const btns = Array.from(document.querySelectorAll<HTMLElement>(".voice-btn"));
+      const match = btns.find((b) => b.dataset.value === d.voice || b.querySelector(".voice-name, span")?.textContent?.trim() === d.voice);
+      if (match) {
+        btns.forEach((b) => b.classList.toggle("selected", b === match));
+        wantedVoice = match.dataset.value ?? null;
+      } else {
+        // Каталог ещё не загрузился — выберем этот голос, когда он придёт.
+        wantedVoice = d.voice;
+      }
     }
 
     // Restore personality
@@ -961,7 +1034,9 @@ function randomizeStage(n: number) {
         const idx = Math.floor(Math.random() * voiceBtns.length);
         voiceBtns.forEach((b) => b.classList.remove("selected"));
         voiceBtns[idx].classList.add("selected");
+        wantedVoice = null;
       }
+      refreshVoiceSamples();
       break;
     case 3:
       selectCard("eyeColor", pick(EYE_COLORS));
@@ -1617,6 +1692,9 @@ export default function CreateCharacterPage() {
 
     // Загружаем каталог голосов (админка) и перестраиваем блок Voice в Шаге 2.
     // Если каталог пуст — остаётся захардкоженный фолбэк без voiceId (голос по умолчанию).
+    catalogVoices = [];
+    stopSample();
+    onSampleState(renderSampleState);
     getVoices().then(populateVoiceCards).catch(() => {});
 
     // Load dynamic options from DB
@@ -1765,6 +1843,8 @@ export default function CreateCharacterPage() {
           if (valEl) valEl.textContent = opt.textContent;
           container.dataset.selected = opt.dataset.value!;
           menu.classList.remove("open");
+          // Язык/страна персонажа определяют язык образца голоса.
+          if (container.dataset.field === "language" || container.dataset.field === "nationality") refreshVoiceSamples();
         });
       });
     });
@@ -1916,6 +1996,9 @@ export default function CreateCharacterPage() {
       }
       generationContextStartFn = null;
       premiumPopupFn = null;
+      stopSample();
+      onSampleState(null);
+      wantedVoice = null;
     };
   }, [user]);
 

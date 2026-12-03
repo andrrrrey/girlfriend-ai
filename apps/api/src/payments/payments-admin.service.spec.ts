@@ -39,6 +39,7 @@ function setup() {
     billingProduct: {
       create: jest.fn(async ({ data }: any) => data),
       update: jest.fn(async ({ data }: any) => data),
+      updateMany: jest.fn(async () => ({ count: 1 })),
       findUnique: jest.fn(async () => ({ id: "p1" })),
     },
     payment: {
@@ -52,6 +53,7 @@ function setup() {
     },
     user: { updateMany: jest.fn(async () => ({ count: 1 })) },
   };
+  prisma.$transaction = jest.fn(async (fn: any) => fn(prisma));
   const payments = new PaymentsService(prisma, registry);
   const service = new PaymentsAdminService(prisma, registry, configs, payments);
   return { service, prisma, configs, registry, upgate, coingate };
@@ -139,6 +141,34 @@ describe("PaymentsAdminService", () => {
     it("пакет без кредитов отклоняется", () => {
       const { service } = setup();
       expect(() => service.createProduct(productDto({ credits: 0 }))).toThrow(BadRequestException);
+    });
+
+    it("новый пакет по умолчанию снимает отметку с прежнего того же типа", async () => {
+      const { service, prisma } = setup();
+      await service.createProduct(productDto({ isDefault: true }));
+      expect(prisma.billingProduct.updateMany).toHaveBeenCalledWith({
+        where: { kind: "credits", isDefault: true },
+        data: { isDefault: false },
+      });
+      expect(prisma.billingProduct.create.mock.calls[0][0].data.isDefault).toBe(true);
+    });
+
+    it("пакет без отметки не трогает остальные", async () => {
+      const { service, prisma } = setup();
+      await service.createProduct(productDto());
+      expect(prisma.billingProduct.updateMany).not.toHaveBeenCalled();
+      expect(prisma.billingProduct.create.mock.calls[0][0].data.isDefault).toBe(false);
+    });
+
+    it("изменение без isDefault сохраняет прежнюю отметку и не снимает её с себя", async () => {
+      const { service, prisma } = setup();
+      prisma.billingProduct.findUnique.mockResolvedValue({ id: "p1", isDefault: true });
+      await service.updateProduct("p1", productDto());
+      expect(prisma.billingProduct.updateMany).toHaveBeenCalledWith({
+        where: { kind: "credits", isDefault: true, id: { not: "p1" } },
+        data: { isDefault: false },
+      });
+      expect(prisma.billingProduct.update.mock.calls[0][0].data.isDefault).toBe(true);
     });
 
     it("несуществующий продукт — 404", async () => {

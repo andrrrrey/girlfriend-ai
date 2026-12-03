@@ -60,7 +60,7 @@ export class PaymentsService {
       this.prisma.billingProduct.findMany({
         where: { active: true },
         orderBy: { sortOrder: "asc" },
-        select: { id: true, kind: true, title: true, priceMinor: true, currency: true, credits: true, periodDays: true },
+        select: { id: true, kind: true, title: true, priceMinor: true, currency: true, credits: true, periodDays: true, isDefault: true },
       }),
       this.registry.enabledIds(),
     ]);

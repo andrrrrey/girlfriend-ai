@@ -21,6 +21,8 @@
  * - API_BASE: NEXT_PUBLIC_API_URL из env (по умолчанию http://localhost:8080)
  */
 
+import type { Lang } from "./i18n";
+
 const API_BASE = "/api-proxy";
 
 /** Опции ресайза картинки на лету (см. GET /media/stream на бэкенде). */
@@ -570,8 +572,24 @@ export interface Voice {
   voiceId: string;   // ElevenLabs voice id, используется при TTS
   order: number;
   isActive: boolean;
+  code: string | null;                       // velvet, honey… — по нему названы файлы образцов
+  description: Partial<Record<Lang, string>>; // описание по языкам сайта
+  tags: string[];
+  samples: Partial<Record<Lang, string>>;     // URL образцов голоса по языкам сайта
   createdAt: string;
   updatedAt: string;
+}
+
+/** Поля голоса, которые админка создаёт и меняет. */
+export interface VoiceInput {
+  name: string;
+  voiceId: string;
+  order?: number;
+  isActive?: boolean;
+  code?: string | null;
+  description?: Partial<Record<Lang, string>>;
+  tags?: string[];
+  samples?: Partial<Record<Lang, string>>;
 }
 
 /** Активные голоса для флоу создания персонажа (GET /voices). */
@@ -1419,7 +1437,7 @@ export const admin = {
   },
 
   /** Создаёт голос (POST /admin/voices). */
-  async createVoice(data: { name: string; voiceId: string; order?: number; isActive?: boolean }): Promise<Voice> {
+  async createVoice(data: VoiceInput): Promise<Voice> {
     return apiFetch<Voice>("/admin/voices", {
       method: "POST",
       body: JSON.stringify(data),
@@ -1427,7 +1445,7 @@ export const admin = {
   },
 
   /** Обновляет голос (PATCH /admin/voices/:id). */
-  async updateVoice(id: string, data: { name?: string; voiceId?: string; order?: number; isActive?: boolean }): Promise<Voice> {
+  async updateVoice(id: string, data: Partial<VoiceInput>): Promise<Voice> {
     return apiFetch<Voice>(`/admin/voices/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -3725,6 +3743,8 @@ export interface BillingProduct {
   currency: string;
   credits: number;
   periodDays: number | null;
+  /** Выбран заранее на витрине (отмечается в админке, один на тип). */
+  isDefault: boolean;
 }
 
 export interface PaymentSummary {
@@ -3800,7 +3820,8 @@ export interface AdminProduct extends BillingProduct {
   sortOrder: number;
 }
 
-export type AdminProductInput = Omit<AdminProduct, "id">;
+/** isDefault не передан — при изменении сервер оставляет прежнюю отметку. */
+export type AdminProductInput = Omit<AdminProduct, "id" | "isDefault"> & { isDefault?: boolean };
 
 export interface AdminPaymentTransaction {
   id: string;

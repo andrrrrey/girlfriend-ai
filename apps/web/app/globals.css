@@ -436,6 +436,30 @@ img.media-broken {
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.topnav-credits:hover {
+  border-color: rgba(249, 91, 173, 0.6);
+  background: rgba(249, 91, 173, 0.08);
+}
+.topnav-credits:focus-visible {
+  outline: 2px solid #f95bad;
+  outline-offset: 2px;
+}
+.topnav-credits-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f95bad;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
 }
 .topnav-credits svg {
   color: #f95bad;

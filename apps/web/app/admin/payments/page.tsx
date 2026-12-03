@@ -34,6 +34,7 @@ const EMPTY_PRODUCT: AdminProductInput = {
   periodDays: null,
   active: false,
   sortOrder: 0,
+  isDefault: false,
 };
 
 const money = (minor: number, currency: string) => `${(minor / 100).toFixed(2)} ${currency}`;
@@ -211,6 +212,15 @@ function ProductForm({
         <input type="checkbox" checked={form.active} onChange={(e) => set({ active: e.target.checked })} />
         Продаётся
       </label>
+      <label style={{ color: "#ddd", fontSize: 12, display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
+        <input type="checkbox" checked={!!form.isDefault} onChange={(e) => set({ isDefault: e.target.checked })} />
+        Выбран по умолчанию на витрине (снимет отметку с другого {form.kind === "premium" ? "Premium" : "пакета кредитов"})
+      </label>
+      {form.isDefault && !form.active && (
+        <div style={{ color: "#e3a364", fontSize: 12, marginTop: 6 }}>
+          Пакет не продаётся: пока его не включить, на сайте будет сообщение «пакет не выбран».
+        </div>
+      )}
       <div style={adminStyles.btnRow}>
         <button style={adminStyles.button} onClick={submit}>Сохранить</button>
         <button style={adminStyles.btnSecondary} onClick={onCancel}>Отмена</button>
@@ -280,14 +290,26 @@ export default function AdminPaymentsPage() {
     }
   };
 
+  /** Отметка «по умолчанию» прямо из таблицы: сервер снимет её с прежнего продукта того же типа. */
+  const setDefaultProduct = async (product: AdminProduct) => {
+    const { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder } = product;
+    try {
+      await adminPayments.updateProduct(product.id, { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder, isDefault: true });
+      setProducts(await adminPayments.getProducts());
+      flash(`«${title}» выбран по умолчанию`);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
   const saveProduct = async (data: AdminProductInput) => {
     if (!Number.isInteger(data.priceMinor) || data.priceMinor < 1) {
       setError("Цена должна быть больше нуля");
       return;
     }
     // Только поля формы: в редактируемой записи есть id и даты, а API отклоняет лишние поля.
-    const { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder } = data;
-    const body = { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder };
+    const { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder, isDefault } = data;
+    const body = { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder, isDefault };
     try {
       if (editing === "new") await adminPayments.createProduct(body);
       else if (editing) await adminPayments.updateProduct(editing.id, body);
@@ -376,11 +398,18 @@ export default function AdminPaymentsPage() {
           <h2 style={adminStyles.title}>Каталог</h2>
           <p style={adminStyles.subtitle}>
             Изменение цены не затрагивает уже начатые оплаты. У действующих подписок UpGate сумма продления остаётся прежней.
+            Пакет «по умолчанию» заранее выбран на странице покупки токенов; пока он не отмечен (или не продаётся),
+            сайт вместо пакетов пишет, что пакет в админке не выбран.
           </p>
+          {!products.some((p) => p.kind === "credits" && p.active && p.isDefault) && (
+            <div style={{ ...adminStyles.error, marginBottom: 12 }}>
+              Не выбран пакет кредитов по умолчанию — страница покупки токенов показывает заглушку.
+            </div>
+          )}
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
               <thead>
-                <tr>{["Название", "Тип", "Цена", "Кредиты", "Период", "Продаётся", ""].map((title) => <th key={title} style={head}>{title}</th>)}</tr>
+                <tr>{["Название", "Тип", "Цена", "Кредиты", "Период", "Продаётся", "По умолчанию", ""].map((title) => <th key={title} style={head}>{title}</th>)}</tr>
               </thead>
               <tbody>
                 {products.map((product) => (
@@ -391,6 +420,16 @@ export default function AdminPaymentsPage() {
                     <td style={cell}>{product.credits}</td>
                     <td style={cell}>{product.periodDays ?? "—"}</td>
                     <td style={cell}>{product.active ? "да" : "нет"}</td>
+                    <td style={cell}>
+                      <input
+                        type="radio"
+                        name={`default-${product.kind}`}
+                        checked={product.isDefault}
+                        onChange={() => setDefaultProduct(product)}
+                        title="Выбран заранее на витрине"
+                      />
+                      {product.isDefault && !product.active && <span style={{ color: "#e3a364", fontSize: 11, marginLeft: 6 }}>не продаётся</span>}
+                    </td>
                     <td style={cell}><button style={adminStyles.btnSecondary} onClick={() => setEditing(product)}>Изменить</button></td>
                   </tr>
                 ))}

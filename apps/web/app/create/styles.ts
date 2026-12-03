@@ -243,6 +243,26 @@ export const PAGE_CSS = `
   }
   .voice-btn.selected { background: rgba(249,91,173,0.16); border: 1px solid #f95bad; box-shadow: 0 0 10px rgba(249,91,173,0.3); }
   .voice-btn .voice-icon { width: 16px; height: 16px; flex-shrink: 0; }
+  /* Каталог голосов: карточки с описанием и кнопкой ▶ образца */
+  .voice-row.voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .voice-btn.voice-card { height: auto; min-height: 52px; justify-content: flex-start; padding: 8px 10px; gap: 10px; text-align: left; }
+  .voice-card .voice-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .voice-card .voice-name { font-size: 13px; font-weight: 600; color: #fff; }
+  .voice-card .voice-desc { font-size: 11px; font-weight: 400; color: #969696; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .voice-play {
+    flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    background: rgba(249,91,173,0.12); border: 1px solid rgba(249,91,173,0.5); color: #f95bad;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .voice-play:hover { background: rgba(249,91,173,0.24); transform: scale(1.06); }
+  .voice-play:focus-visible { outline: 2px solid #f95bad; outline-offset: 2px; }
+  .voice-play.playing { background: #f95bad; color: #fff; border-color: #f95bad; }
+  .voice-play.loading { border-color: transparent; border-top-color: #f95bad; border-right-color: #f95bad; animation: voice-spin 0.8s linear infinite; }
+  .voice-play.loading .voice-play-icon { opacity: 0.4; }
+  .voice-play-icon { width: 14px; height: 14px; }
+  @keyframes voice-spin { to { transform: rotate(360deg); } }
 
   /* Personality grid */
   .personality-scroll { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }

@@ -327,6 +327,13 @@ model Voice {
   voiceId   String   @map("voice_id") // ElevenLabs voice id, используется при TTS
   order     Int      @default(0)
   isActive  Boolean  @default(true) @map("is_active")
+  // Стабильный код голоса (velvet, honey…), по нему названы файлы образцов
+  code        String?  @unique
+  // Описание по языкам сайта: { en, ru, de, fr }
+  description Json     @default("{}")
+  tags        String[] @default([])
+  // URL образцов по языкам сайта: { en, ru, de, fr } → /voices/<code>_<lang>.mp3
+  samples     Json     @default("{}")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -1172,6 +1179,8 @@ model BillingProduct {
   // Новый продукт не продаётся, пока админ его не включит
   active     Boolean  @default(false)
   sortOrder  Int      @default(0) @map("sort_order")
+  // Выбран заранее на витрине; не больше одного на kind (держит сервис админки)
+  isDefault  Boolean  @default(false) @map("is_default")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 

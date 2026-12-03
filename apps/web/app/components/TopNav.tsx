@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth";
 import { useGeneration } from "../../context/generation";
@@ -66,13 +67,14 @@ function WalletBadge({ activeJobsCount }: { activeJobsCount: number }) {
 
   if (available === null) return null;
   return (
-    <span className="topnav-credits" title={t("topnav.credits")}>
+    <Link href="/tokens" className="topnav-credits" title={t("topnav.buyCredits")} aria-label={`${t("topnav.credits")}: ${available}. ${t("topnav.buyCredits")}`}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <circle cx="12" cy="12" r="9" />
         <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5" />
       </svg>
       <span className={available < 0 ? "topnav-credits-negative" : undefined}>{available}</span>
-    </span>
+      <span className="topnav-credits-plus" aria-hidden>+</span>
+    </Link>
   );
 }
 

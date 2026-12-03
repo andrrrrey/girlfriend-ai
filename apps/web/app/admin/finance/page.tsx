@@ -163,6 +163,8 @@ export default function AdminFinancePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // Тарифы сетки, которые станут выбранными по умолчанию на витрине: kind → kind|priceUsd.
+  const [gridDefault, setGridDefault] = useState<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestId = useRef(0);
 
@@ -289,7 +291,8 @@ export default function AdminFinancePage() {
 
   const createGridProducts = async () => {
     if (!result?.grid.length) return;
-    const lines = result.grid.map((g) => `• ${g.title} — $${g.priceUsd}`);
+    const gridKey = (g: { kind: string; priceUsd: number }) => `${g.kind}|${g.priceUsd}`;
+    const lines = result.grid.map((g) => `• ${g.title} — $${g.priceUsd}${gridDefault[g.kind] === gridKey(g) ? " (по умолчанию)" : ""}`);
     if (!confirm(`Создать ${result.grid.length} продуктов? Они будут выключены — включите нужные в разделе «Платежи».\n\n${lines.join("\n")}`)) {
       return;
     }
@@ -307,6 +310,7 @@ export default function AdminFinancePage() {
           periodDays: g.periodDays,
           active: false,
           sortOrder: maxOrder + i + 1,
+          isDefault: gridDefault[g.kind] === gridKey(g),
         });
       }
       flash(`Создано продуктов: ${result.grid.length} (выключены). Включите их в разделе «Платежи».`);
@@ -639,6 +643,7 @@ export default function AdminFinancePage() {
                       <th style={{ ...s.th, ...s.num }}>Бонус</th>
                       <th style={{ ...s.th, ...s.num }}>$ за кредит</th>
                       <th style={{ ...s.th, ...s.num }}>Маржа</th>
+                      <th style={s.th} title="Будет выбран заранее на странице покупки">По умолчанию</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -650,6 +655,14 @@ export default function AdminFinancePage() {
                         <td style={{ ...s.td, ...s.num }}>{g.bonusPct > 0 ? `+${g.bonusPct}%` : "—"}</td>
                         <td style={{ ...s.td, ...s.num }}>{usd(g.usdPerCredit)}</td>
                         <td style={{ ...s.td, ...s.num, color: marginColor(g.margin, target) }}>{pct(g.margin)}</td>
+                        <td style={s.td}>
+                          <input
+                            type="radio"
+                            name={`grid-default-${g.kind}`}
+                            checked={gridDefault[g.kind] === `${g.kind}|${g.priceUsd}`}
+                            onChange={() => setGridDefault({ ...gridDefault, [g.kind]: `${g.kind}|${g.priceUsd}` })}
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -660,7 +673,10 @@ export default function AdminFinancePage() {
               <button style={adminStyles.button} disabled={busy || !result.grid.length} onClick={createGridProducts}>
                 Создать эти тарифы (выключенными)
               </button>
-              <span style={s.small}>Продукты появятся в разделе «Платежи» выключенными — включите нужные вручную.</span>
+              <span style={s.small}>
+                Продукты появятся в разделе «Платежи» выключенными — включите нужные вручную. Отмеченный тариф станет
+                пакетом по умолчанию на витрине (сменить можно в «Платежах»).
+              </span>
             </div>
           </div>
         )}
