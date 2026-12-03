@@ -1534,9 +1534,10 @@ interface ImageGenerateBody {
  *  - zimage → imageGen engine "comfy", ecosystem "zImage", AIR в diffuserModel;
  *  - grok   → imageGen engine "grok" (xAI Grok Imagine; без negative/seed/steps);
  *  - krea2  → imageGen engine "comfy", ecosystem "krea2" (raw/turbo; тюны — AIR в
- *             diffusionModel), либо engine "fal" для размерных тиров medium/large.
+ *             diffusionModel), либо engine "fal" для размерных тиров medium/large;
+ *  - anima  → imageGen engine "comfy", ecosystem "anima", AIR чекпоинта в diffusionModel.
  */
-type CivitaiBase = "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2";
+type CivitaiBase = "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2" | "anima";
 
 /** Базы Stable Diffusion — только они работают в comfy/IP-Adapter пути. */
 function isSdBase(base: CivitaiBase): boolean {
@@ -1554,6 +1555,7 @@ function baseFromAir(air: string): CivitaiBase {
   if (eco === "zimageturbo" || eco === "zimagebase") return "zimage";
   if (eco === "grok") return "grok";
   if (eco === "krea2") return "krea2";
+  if (eco === "anima") return "anima";
   return "sdxl";
 }
 
@@ -1588,9 +1590,23 @@ function defaultCivitaiConfig(air: string, base: CivitaiBase): CivitaiModelConfi
       const isTurbo = air.endsWith(`@${KREA2_VERSIONS.turbo}`);
       return { ...common, width: 832, height: 1248, steps: isTurbo ? 8 : 30, cfgScale: isTurbo ? 1 : 3.5 };
     }
+    case "anima": {
+      // Turbo — дистиллят (cfg 1..2, ≤15 шагов); база и тюны — cfg 7, 25 шагов.
+      const isTurbo = air.endsWith(`@${ANIMA_TURBO_VERSION}`);
+      return { ...common, width: 832, height: 1216, steps: isTurbo ? 8 : 25, cfgScale: isTurbo ? 1 : 7 };
+    }
     default: return { ...common, width: 1024, height: 1536, steps: 30, cfgScale: 7 };
   }
 }
+
+/**
+ * Anima (CircleStone Labs × Comfy Org, 2B аниме-модель). Зеркало anima.graph.ts
+ * сайта Civitai: официальная база 2945208, turbo 3108589; любые тюны идут той же
+ * comfy-сборкой с AIR в diffusionModel. Сэмплеры/расписания — только из списков ниже.
+ */
+const ANIMA_TURBO_VERSION = "3108589";
+const ANIMA_SAMPLERS = ["er_sde", "euler", "euler_ancestral", "heun", "dpm_2", "dpmpp_2m"];
+const ANIMA_SCHEDULERS = ["simple", "sgm_uniform"];
 
 interface CivitaiModelConfig {
   air: string;
@@ -1921,6 +1937,38 @@ function buildCivitaiNonSdStep(p: {
     };
   }
 
+  if (model.base === "anima") {
+    if (initImageUrl) throw new Error("Anima: img2img не поддерживается Civitai — только генерация с нуля");
+    const isTurbo = versionId === ANIMA_TURBO_VERSION;
+    const comfy = a1111ToComfy(model.sampler, model.scheduler);
+    // Comfy-имена сэмплеров приходят и напрямую (например «er_sde») — принимаем как есть.
+    const rawSampler = (model.sampler || "").trim().toLowerCase();
+    const sampler = ANIMA_SAMPLERS.includes(rawSampler) ? rawSampler
+      : comfy.sampler && ANIMA_SAMPLERS.includes(comfy.sampler) ? comfy.sampler : "euler_ancestral";
+    const scheduler = comfy.scheduler && ANIMA_SCHEDULERS.includes(comfy.scheduler) ? comfy.scheduler : "simple";
+    return {
+      steps: [{
+        $type: "imageGen",
+        input: {
+          engine: "comfy",
+          ecosystem: "anima",
+          operation: "createImage",
+          diffusionModel: model.air,
+          prompt,
+          ...(negativePrompt ? { negativePrompt } : {}),
+          width,
+          height,
+          cfgScale: isTurbo ? Math.min(model.cfgScale || 1, 2) : (model.cfgScale || 7),
+          steps: isTurbo ? Math.min(model.steps || 8, 15) : (model.steps || 25),
+          sampler,
+          scheduler,
+          ...(typeof seed === "number" ? { seed } : {}),
+          quantity: 1,
+        },
+      }],
+    };
+  }
+
   if (model.base === "zimage") {
     const eco = (model.air.match(/^urn:air:([^:]+):/i)?.[1] || "").toLowerCase();
     const comfy = a1111ToComfy(model.sampler, model.scheduler);
@@ -2001,7 +2049,7 @@ function buildCivitaiImageRequest(params: CivitaiImageRequestParams): {
   const prompt = model.base === "grok" && sfwPrompt ? sfwPrompt : params.prompt;
 
   const isImg2Img = !!initImageUrl;
-  if (isImg2Img && model.base === "zimage") {
+  if (isImg2Img && (model.base === "zimage" || model.base === "anima")) {
     throw new Error(`Civitai img2img не поддерживается для базы ${model.base}`);
   }
   const sdcpp = a1111ToSdCpp(model.sampler, model.scheduler);

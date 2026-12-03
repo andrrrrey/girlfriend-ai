@@ -66,7 +66,7 @@ const CIVITAI_SAMPLERS = [
 const CIVITAI_SCHEDULERS = ["karras", "exponential", "simple", "discrete", "ays"];
 
 /** База чекпоинта Civitai — зеркало CivitaiBase в apps/ai. */
-type CivitaiBase = "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2";
+type CivitaiBase = "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2" | "anima";
 
 /** Дефолтные размеры под базу (для нового элемента пула). */
 const CIVITAI_BASE_DIMS: Record<CivitaiBase, { width: number; height: number }> = {
@@ -76,6 +76,7 @@ const CIVITAI_BASE_DIMS: Record<CivitaiBase, { width: number; height: number }> 
   zimage: { width: 832, height: 1216 },
   grok: { width: 1024, height: 1536 },
   krea2: { width: 832, height: 1248 },
+  anima: { width: 832, height: 1216 },
 };
 
 /** Версии Grok Imagine, умеющие картинки (v1.0, v2.0). v1.5 (3197990) — только видео. */
@@ -90,6 +91,7 @@ const CIVITAI_OFFICIAL_CHECKPOINTS: Record<string, string> = {
   ZImageTurbo: "2442439",
   "Flux.1 D": "691639",
   "Krea 2": "3072332",
+  Anima: "2945208",
 };
 
 /**
@@ -105,7 +107,8 @@ function civitaiEcosystemForBaseModel(baseModel: string): { ecosystem: string; b
   if (/^zimageturbo$/i.test(b)) return { ecosystem: "zimageturbo", base: "zimage" };
   if (/^zimagebase$/i.test(b)) return { ecosystem: "zimagebase", base: "zimage" };
   if (/^grok$/i.test(b)) return { ecosystem: "grok", base: "grok" };
-  if (/^krea\s*2$/i.test(b)) return { ecosystem: "krea2", base: "krea2" };
+  if (/^krea\s*2(\s+(turbo|raw))?$/i.test(b)) return { ecosystem: "krea2", base: "krea2" };
+  if (/^anima$/i.test(b)) return { ecosystem: "anima", base: "anima" };
   return null;
 }
 
@@ -1299,7 +1302,7 @@ export class AdminService {
   /**
    * По ссылке Civitai (или готовому AIR / versionId) достаёт данные модели через
    * публичный Civitai API и собирает конфиг чекпоинта: air, base
-   * (sd1|sdxl|flux1|zimage|grok), размеры по базе, а также рекомендованные
+   * (sd1|sdxl|flux1|zimage|grok|krea2|anima), размеры по базе, а также рекомендованные
    * автором параметры генерации (cfgScale/steps/sampler/scheduler/clipSkip),
    * извлечённые из метаданных примеров модели (images[].meta). Используется в
    * админ-редакторе «Civitai AIR модели» — как для добавления по ссылке, так и
@@ -1381,7 +1384,7 @@ export class AdminService {
     const eco = civitaiEcosystemForBaseModel(baseModel);
     if (!eco) {
       throw new BadRequestException(
-        `База «${baseModel || "?"}» не поддерживается. Поддерживаются: SD 1.5, SDXL/Pony/Illustrious/NoobAI, Flux.1, Z Image, Grok, Krea 2`,
+        `База «${baseModel || "?"}» не поддерживается. Поддерживаются: SD 1.5, SDXL/Pony/Illustrious/NoobAI, Flux.1, Z Image, Grok, Krea 2, Anima`,
       );
     }
     if (eco.base === "grok" && !GROK_IMAGE_VERSION_IDS.has(versionId)) {

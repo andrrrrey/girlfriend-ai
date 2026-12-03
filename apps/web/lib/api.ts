@@ -2126,7 +2126,7 @@ export const admin = {
 
   async resolveCivitaiAir(url: string): Promise<{
     air: string;
-    base: "sd1" | "sdxl" | "flux1" | "zimage" | "grok";
+    base: "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2" | "anima";
     width: number;
     height: number;
     modelName?: string;

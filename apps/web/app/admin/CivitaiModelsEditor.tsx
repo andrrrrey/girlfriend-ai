@@ -8,10 +8,10 @@ import { adminStyles } from "./admin-styles";
 /**
  * База чекпоинта (зеркало CivitaiBase в apps/ai): sd1/sdxl — Stable Diffusion
  * (SDXL/Pony/Illustrious), flux1 — Flux.1 D/S/Krea, zimage — Z Image, grok — xAI Grok Imagine,
- * krea2 — Krea 2 (Raw/Turbo и тюны).
+ * krea2 — Krea 2 (Raw/Turbo и тюны), anima — Anima (аниме-модель CircleStone/Comfy и тюны).
  */
-export type CivitaiBase = "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2";
-const CIVITAI_BASES: CivitaiBase[] = ["sdxl", "sd1", "flux1", "zimage", "grok", "krea2"];
+export type CivitaiBase = "sd1" | "sdxl" | "flux1" | "zimage" | "grok" | "krea2" | "anima";
+const CIVITAI_BASES: CivitaiBase[] = ["sdxl", "sd1", "flux1", "zimage", "grok", "krea2", "anima"];
 
 /** Конфиг одного чекпоинта Civitai (зеркало CivitaiModelConfig в apps/ai). */
 export interface CivitaiModelConfig {
@@ -117,6 +117,7 @@ function baseFromAir(air: string): CivitaiBase {
   if (eco === "zimageturbo" || eco === "zimagebase") return "zimage";
   if (eco === "grok") return "grok";
   if (eco === "krea2") return "krea2";
+  if (eco === "anima") return "anima";
   return "sdxl";
 }
 /** Дефолтные размеры/шаги/cfg под базу (Grok их не использует — только аспект). */
@@ -142,6 +143,7 @@ function defaultsForBase(base: CivitaiBase): { width: number; height: number; st
     case "zimage": return { width: 832, height: 1216, steps: 9, cfgScale: 1 };
     case "grok": return { width: 1024, height: 1536, steps: 0, cfgScale: 0 };
     case "krea2": return { width: 832, height: 1248, steps: 30, cfgScale: 3.5 };
+    case "anima": return { width: 832, height: 1216, steps: 25, cfgScale: 7 };
     default: return { width: 1024, height: 1536, steps: 25, cfgScale: 7 };
   }
 }
@@ -305,8 +307,8 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
           <p style={{ margin: "0 0 6px" }}>Проще всего — вставить в поле «Добавить по ссылке» ссылку на модель (<code style={{ color: "#fff" }}>/models/&#123;modelId&#125;?modelVersionId=…</code>) или на картинку (<code style={{ color: "#fff" }}>/images/&#123;imageId&#125;</code>, civitai.com или civitai.red) — AIR, база и параметры определятся сами. Для картинки берётся чекпоинт из её блока Resources.</p>
           <p style={{ margin: "0 0 6px" }}>Формат: <code style={{ color: "#fff" }}>urn:air:&#123;ecosystem&#125;:checkpoint:civitai:&#123;modelId&#125;@&#123;versionId&#125;</code></p>
           <ol style={{ margin: "0 0 6px 18px", padding: 0 }}>
-            <li><b>ecosystem</b> по «Base Model»: SD 1.5 → <code>sd1</code>; SDXL / Pony / Illustrious → <code>sdxl</code>; Flux.1 D/S → <code>flux1</code>; Flux.1 Krea → <code>fluxkrea</code>; Z Image Turbo → <code>zimageturbo</code> (тип <code>diffusionmodel</code>); Grok → <code>grok</code>; Krea 2 → <code>krea2</code> (официальные: Turbo <code>urn:air:krea2:diffusionmodel:civitai:2732656@3072332</code> — 8 шагов, cfg 1; Raw <code>…:2732654@3072329</code> — ~30 шагов, cfg 3.5).</li>
-            <li>Тип должен быть <b>Checkpoint</b> (LoRA/embedding не поддерживаются). OpenAI, Flux.2 и прочие API-базы пока не поддерживаются. Krea 2: img2img идёт как edit (только Raw/Turbo и тюны).</li>
+            <li><b>ecosystem</b> по «Base Model»: SD 1.5 → <code>sd1</code>; SDXL / Pony / Illustrious → <code>sdxl</code>; Flux.1 D/S → <code>flux1</code>; Flux.1 Krea → <code>fluxkrea</code>; Z Image Turbo → <code>zimageturbo</code> (тип <code>diffusionmodel</code>); Grok → <code>grok</code>; Krea 2 → <code>krea2</code> (официальные: Turbo <code>urn:air:krea2:diffusionmodel:civitai:2732656@3072332</code> — 8 шагов, cfg 1; Raw <code>…:2732654@3072329</code> — ~30 шагов, cfg 3.5); Anima → <code>anima</code> (база <code>urn:air:anima:checkpoint:civitai:2458426@2945208</code> — 25 шагов, cfg 7; Turbo-версия 3108589 — 8 шагов, cfg 1; сэмплер Civitai для Anima — только euler/euler a/heun/dpm2/dpm++ 2m, иначе euler a).</li>
+            <li>Тип должен быть <b>Checkpoint</b> (LoRA/embedding не поддерживаются). OpenAI, Flux.2 и прочие API-базы пока не поддерживаются. Krea 2: img2img идёт как edit (только Raw/Turbo и тюны). Anima и Z Image: img2img не поддерживается.</li>
             <li><b>Grok</b>: игнорирует negative prompt, seed, шаги и cfg; модерация xAI может отклонять откровенный контент. Версии: v1.0 = 2738377, v2.0 = 3225510 (v1.5 — только видео).</li>
           </ol>
           <p style={{ margin: 0 }}>Пример: <code style={{ color: "#fff" }}>urn:air:sdxl:checkpoint:civitai:827184@1612720</code>. Описание: developer.civitai.com/site/guide/air</p>
