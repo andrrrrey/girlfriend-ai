@@ -148,7 +148,7 @@ export default function TopNav({ onMenuToggle }: { onMenuToggle?: () => void }) 
       </button>
 
       {/* Mobile logo — полный логотип с текстом рядом с гамбургером */}
-      <div className="topnav-logo-mobile" onClick={() => router.push("/")} role="link" aria-label="virtflirt.ai">
+      <div className="topnav-logo-mobile">
         <Logo />
       </div>
 
