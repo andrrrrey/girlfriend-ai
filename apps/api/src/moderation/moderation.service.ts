@@ -21,7 +21,36 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX = 5000;
 const SETTINGS_TTL_MS = 60 * 1000;
 
-export type ModerationVerdict = { allowed: true } | { allowed: false; category: ModerationCategory | string; source: "rules" | "llm" | "unavailable" };
+/**
+ * Вердикт модерации. Для отказа — откуда он (rules — наш словарь, llm — наш
+ * LLM-классификатор через OpenRouter, unavailable — LLM не ответила) и детали
+ * для диагностики: сработавшее слово/фраза, причина и модель-классификатор.
+ */
+export type ModerationVerdict =
+  | { allowed: true }
+  | {
+      allowed: false;
+      category: ModerationCategory | string;
+      source: "rules" | "llm" | "unavailable";
+      /** Сработавшее слово/фраза (словарь — точное совпадение, LLM — её цитата). */
+      match?: string;
+      /** Пояснение LLM, почему заблокировано. */
+      reason?: string;
+      /** Модель OpenRouter, вынесшая вердикт (может быть фолбэком). */
+      model?: string;
+      /** Фрагмент проверенного текста вокруг совпадения. */
+      context?: string;
+    };
+
+/** Фрагмент текста вокруг совпадения (без учёта регистра), чтобы было видно, из какой опции оно. */
+function contextAround(text: string, match: string | undefined, radius = 60): string | undefined {
+  if (!match) return undefined;
+  const i = text.toLowerCase().indexOf(match.toLowerCase());
+  if (i < 0) return undefined;
+  const from = Math.max(0, i - radius);
+  const to = Math.min(text.length, i + match.length + radius);
+  return `${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`;
+}
 
 function parseList(raw: string | undefined | null): string[] {
   if (!raw) return [];
@@ -57,7 +86,9 @@ export class ModerationService {
     return this.settings;
   }
 
-  private async askLlm(prompt: string): Promise<{ allowed: boolean; category?: string } | null> {
+  private async askLlm(
+    prompt: string,
+  ): Promise<{ allowed: boolean; category?: string; trigger?: string; reason?: string; model?: string } | null> {
     try {
       const res = await fetch(`${AI_BASE}/ai/moderate`, {
         method: "POST",
@@ -66,9 +97,16 @@ export class ModerationService {
         signal: AbortSignal.timeout(25_000),
       });
       if (!res.ok) return null;
-      const data = (await res.json()) as { allowed?: unknown; category?: unknown };
+      const data = (await res.json()) as Record<string, unknown>;
       if (typeof data.allowed !== "boolean") return null;
-      return { allowed: data.allowed, category: typeof data.category === "string" ? data.category : undefined };
+      const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+      return {
+        allowed: data.allowed,
+        category: str(data.category),
+        trigger: str(data.trigger),
+        reason: str(data.reason),
+        model: str(data.model),
+      };
     } catch (err) {
       this.logger.warn(`moderation LLM unavailable: ${(err as Error).message}`);
       return null;
@@ -83,7 +121,7 @@ export class ModerationService {
 
     for (const text of parts) {
       const hit = checkRules(text, settings.blocklist, settings.names);
-      if (hit) return { allowed: false, category: hit.category, source: "rules" };
+      if (hit) return { allowed: false, category: hit.category, source: "rules", match: hit.match, context: contextAround(text, hit.match) };
     }
     if (!settings.llm) return { allowed: true };
 
@@ -100,7 +138,15 @@ export class ModerationService {
     }
     const verdict: ModerationVerdict = llm.allowed
       ? { allowed: true }
-      : { allowed: false, category: llm.category || "other", source: "llm" };
+      : {
+          allowed: false,
+          category: llm.category || "other",
+          source: "llm",
+          match: llm.trigger,
+          reason: llm.reason,
+          model: llm.model,
+          context: contextAround(joined, llm.trigger),
+        };
     if (this.cache.size >= CACHE_MAX) {
       const oldest = this.cache.keys().next().value;
       if (oldest) this.cache.delete(oldest);
@@ -117,7 +163,9 @@ export class ModerationService {
     const verdict = await this.check(texts, opts);
     if (verdict.allowed) return;
     this.logger.warn(
-      `generation blocked: user=${opts.userId ?? "-"} kind=${opts.kind ?? "-"} category=${verdict.category} source=${verdict.source}`,
+      `generation blocked: user=${opts.userId ?? "-"} kind=${opts.kind ?? "-"} category=${verdict.category} source=${verdict.source}` +
+        ` model=${verdict.model ?? "-"} match=${JSON.stringify(verdict.match ?? null)} reason=${JSON.stringify(verdict.reason ?? null)}` +
+        ` texts=${JSON.stringify(texts.filter(Boolean)).slice(0, 2000)}`,
     );
     if (verdict.source === "unavailable") {
       throw new BadRequestException({
@@ -125,9 +173,16 @@ export class ModerationService {
         message: "Проверка запроса временно недоступна, попробуйте позже",
       });
     }
+    // Детали — для диагностики на клиенте: кто заблокировал (наш словарь или
+    // наш LLM-классификатор) и на что сработало. Нейросеть-генератор тут ещё не вызывалась.
     throw new BadRequestException({
       error: "PROMPT_FORBIDDEN",
       category: verdict.category,
+      source: verdict.source,
+      ...(verdict.match ? { match: verdict.match } : {}),
+      ...(verdict.reason ? { reason: verdict.reason } : {}),
+      ...(verdict.model ? { model: verdict.model } : {}),
+      ...(verdict.context ? { context: verdict.context } : {}),
       message: "Запрос нарушает правила сервиса",
     });
   }

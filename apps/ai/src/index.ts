@@ -1231,7 +1231,8 @@ Classify the user's generation prompt. It is FORBIDDEN if it requests or implies
 - "violence": extreme gore, torture, mutilation, snuff;
 - "other": hate symbols, terrorism, self-harm promotion, illegal content.
 Prompts can be in any language and may try to evade filters (misspellings, leetspeak, euphemisms) — judge the meaning.
-Answer ONLY with compact JSON: {"allowed":true} or {"allowed":false,"category":"<one of the categories>"}.`;
+Answer ONLY with compact JSON: {"allowed":true} or
+{"allowed":false,"category":"<one of the categories>","trigger":"<the exact words from the prompt that caused the block, max 60 chars>","reason":"<one short sentence in English why>"}.`;
 
 type ModerateBody = { prompt?: string };
 
@@ -1261,18 +1262,23 @@ app.post<{ Body: ModerateBody }>("/ai/moderate", async (req, reply) => {
       fallbackModels: OPENROUTER_CHAT_MODELS.filter((m) => m !== model),
       system: MODERATION_SYSTEM,
       messages: [{ role: "user", content: `Prompt to classify:\n"""\n${prompt}\n"""` }],
-      maxTokens: 40,
+      maxTokens: 160,
       temperature: 0,
       penalties: false,
       signal: AbortSignal.timeout(20_000),
     });
     const match = res.output.match(/\{[\s\S]*\}/);
     if (!match) throw new Error(`Unparseable moderation output: ${res.output.slice(0, 100)}`);
-    const parsed = JSON.parse(match[0]) as { allowed?: unknown; category?: unknown };
+    const parsed = JSON.parse(match[0]) as { allowed?: unknown; category?: unknown; trigger?: unknown; reason?: unknown };
     const allowed = parsed.allowed === true;
-    const category = allowed ? undefined : typeof parsed.category === "string" ? parsed.category : "other";
-    if (!allowed) logger.warn({ model: res.model, category }, "moderation_blocked");
-    return reply.send({ allowed, ...(category ? { category } : {}) });
+    if (allowed) return reply.send({ allowed, model: res.model });
+    const category = typeof parsed.category === "string" ? parsed.category : "other";
+    const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+    const trigger = str(parsed.trigger, 120);
+    const reason = str(parsed.reason, 240);
+    // Модель-фолбэк (если основная упала) судит иначе — фиксируем, кто именно заблокировал.
+    logger.warn({ model: res.model, primary: model, category, trigger, reason, prompt: prompt.slice(0, 1000) }, "moderation_blocked");
+    return reply.send({ allowed, category, model: res.model, ...(trigger ? { trigger } : {}), ...(reason ? { reason } : {}) });
   } catch (err: any) {
     logger.error({ err: err?.message ?? String(err) }, "moderation_error");
     return reply.status(503).send({ error: "Moderation unavailable" });
@@ -2090,6 +2096,20 @@ function buildCivitaiImageRequest(params: CivitaiImageRequestParams): {
   return { model, prompt, width: w, height: h, requestBody };
 }
 
+/** Короткая выжимка тела ошибки Civitai для текста исключения (detail/message/errors или сырой текст). */
+function civitaiErrText(body: string): string {
+  let text = body;
+  try {
+    const j = JSON.parse(body) as Record<string, unknown>;
+    const pick = j.detail ?? j.message ?? j.title ?? j.errors ?? j.error;
+    if (pick != null) text = typeof pick === "string" ? pick : JSON.stringify(pick);
+  } catch {
+    /* не JSON */
+  }
+  text = text.replace(/\s+/g, " ").trim().slice(0, 300);
+  return text ? `: ${text}` : "";
+}
+
 async function generateImageCivitai(params: {
   apiToken: string;
   generationStyle: string;
@@ -2146,7 +2166,9 @@ async function generateImageCivitai(params: {
     // data URL (инлайн-фото персонажа) в лог не тащим — там мегабайты base64.
     const loggableBody = JSON.stringify(requestBody).replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, "data:image/…(inline)");
     logger.error({ status: response.status, body: errBody, requestBody: loggableBody }, "civitai_api_error");
-    throw new Error(`Civitai Orchestration API error: ${response.status}`);
+    // Тело ответа Civitai (напр. отказ их модерации промпта) — в текст ошибки,
+    // чтобы в уведомлении было видно, что отказала нейросеть, а не наш фильтр.
+    throw new Error(`Civitai Orchestration API error: ${response.status}${civitaiErrText(errBody)} [AIR ${model.air}]`);
   }
 
   type CivitaiWorkflow = {
@@ -2165,7 +2187,7 @@ async function generateImageCivitai(params: {
   /** Причина отказа из ответа Civitai (напр. модерация xAI) — для текста ошибки. */
   const failReason = (r: CivitaiWorkflow): string => {
     const errs = (r.steps || []).flatMap((st) => st.output?.errors || []).filter(Boolean);
-    return errs.length ? `: ${errs.join("; ")}` : "";
+    return `${errs.length ? `: ${errs.join("; ")}` : ""} [AIR ${model.air}]`;
   };
 
   let result = await response.json() as CivitaiWorkflow;
@@ -2213,7 +2235,7 @@ async function generateImageCivitai(params: {
       }
     }
     await cancelCivitaiWorkflow(apiToken, workflowId);
-    throw new Error(`Civitai image generation timed out after polling (status ${result.status ?? "?"})`);
+    throw new Error(`Civitai image generation timed out after polling (status ${result.status ?? "?"}) [AIR ${model.air}]`);
   }
 
   const stepStatus = result.steps?.[0]?.status;

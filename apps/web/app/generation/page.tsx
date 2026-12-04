@@ -521,6 +521,15 @@ const CSS = `
     color: #e36466;
     font-size: 13px;
   }
+  .error-details {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(227, 100, 102, 0.35);
+    color: #d9a3a4;
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
 
   /* ── Gallery ── */
   .gallery-header {
@@ -1075,6 +1084,8 @@ function GenerationPageInner() {
   const [promptDetailsSelections, setPromptDetailsSelections] = useState<PromptDetailsSelections>(DEFAULT_PROMPT_DETAILS_SELECTIONS);
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Подробности отказа модерации: кто заблокировал и на что сработало (для диагностики).
+  const [errorDetails, setErrorDetails] = useState<string[]>([]);
   const [premiumPopup, setPremiumPopup] = useState<{ limitType: PremiumLimitType; limit: number; used: number } | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
@@ -1387,6 +1398,7 @@ function GenerationPageInner() {
     if ((!prompt.trim() && !hasAnySelection) || !canGenerate || submitting) return;
     setSubmitting(true);
     setError(null);
+    setErrorDetails([]);
 
     const isVideo = activeTab === "video";
     const model = isVideo ? selectedVideoModel : selectedModel;
@@ -1437,6 +1449,17 @@ function GenerationPageInner() {
         showPremiumGate();
       } else if (code && GEN_ERROR_KEYS[code]) {
         setError(tr(GEN_ERROR_KEYS[code] as Parameters<typeof tr>[0]));
+        if (code === "PROMPT_FORBIDDEN") {
+          const b = (err as ApiError).body as { source?: string; category?: string; match?: string; reason?: string; model?: string; context?: string };
+          const details: string[] = [];
+          if (b.source === "rules") details.push(tr("gp.errForbiddenSrcRules"));
+          else if (b.source === "llm") details.push(tr("gp.errForbiddenSrcLlm", { model: b.model || "LLM" }));
+          if (b.category) details.push(tr("gp.errForbiddenCategory", { category: b.category }));
+          if (b.match) details.push(tr("gp.errForbiddenMatch", { match: b.match }));
+          if (b.reason) details.push(tr("gp.errForbiddenReason", { reason: b.reason }));
+          if (b.context) details.push(tr("gp.errForbiddenContext", { context: b.context }));
+          setErrorDetails(details);
+        }
       } else {
         setError(err.message || tr("gp.errStartGen"));
       }
@@ -2023,7 +2046,7 @@ function GenerationPageInner() {
 
           {/* Bottom buttons */}
           <div className="bottom-btns">
-            <button className="btn-cancel" onClick={() => { setPromptOpen(false); setPrompt(""); setError(null); }}>{tr("common.cancel")}</button>
+            <button className="btn-cancel" onClick={() => { setPromptOpen(false); setPrompt(""); setError(null); setErrorDetails([]); }}>{tr("common.cancel")}</button>
             <button
               className="btn-generate"
               disabled={(!prompt.trim() && !hasAnySelection) || !canGenerate || submitting}
@@ -2045,7 +2068,16 @@ function GenerationPageInner() {
           )}
 
           {/* Error */}
-          {error && <div className="error-msg">{error}</div>}
+          {error && (
+            <div className="error-msg">
+              {error}
+              {errorDetails.length > 0 && error === tr("gp.errForbidden") && (
+                <div className="error-details">
+                  {errorDetails.map((d, i) => <div key={i}>{d}</div>)}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ── Photo&Video Gallery ── */}
           <div className="sep" />
