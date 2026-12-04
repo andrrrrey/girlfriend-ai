@@ -401,7 +401,7 @@ type ContentItem =
   | { kind: "character"; item: Character };
 
 export default function UserProfilePage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const TYPE_OPTIONS = [
     { value: "", label: t("common.all") },
     { value: "image", label: t("media.image") },
@@ -719,7 +719,7 @@ export default function UserProfilePage() {
             <ScrollableTagsRow
               tags={tags}
               selectedTags={selectedTags}
-              formatLabel={formatTag}
+              formatLabel={(tag) => formatTag(tag, lang)}
               onTagToggle={(tag) => {
                 if (tag === "__ALL__") { setSelectedTags([]); return; }
                 setSelectedTags((prev) =>
@@ -823,7 +823,7 @@ export default function UserProfilePage() {
                     <div key={`c-${c.id}`} className="up-card-wrap">
                       <div className="up-hover-panel">
                         <p style={{ fontSize: 10, color: "#fff", margin: 0, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" as any }}>
-                          {formatTags(c.tags.slice(0, 5)).join(", ")}
+                          {formatTags(c.tags.slice(0, 5), lang).join(", ")}
                         </p>
                         <button
                           className="up-hover-btn"

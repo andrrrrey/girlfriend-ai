@@ -15,7 +15,7 @@ import { formatTag } from "../lib/tags";
 import { AGE_RANGES, styleFilterValue, useApplyPreferences } from "../lib/preferences";
 import { useT } from "../context/language";
 import { useContentMode } from "../context/contentMode";
-import type { TKey } from "../lib/i18n";
+import type { Lang, TKey } from "../lib/i18n";
 
 type TFn = (key: TKey, vars?: Record<string, string | number>) => string;
 
@@ -203,7 +203,7 @@ function attachCardHover(container: HTMLElement): () => void {
   };
 }
 
-function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { liked: boolean; count: number }>, t: TFn): string {
+function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { liked: boolean; count: number }>, t: TFn, lang: Lang): string {
   if (!chars || chars.length === 0) return "";
   return chars
     .map((char, index) => {
@@ -212,7 +212,7 @@ function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { li
       const label = `${char.name}${age}`;
       const description = (p["description"] as string) || (p["bio"] as string) || "";
       const rawTags = (p["tags"] as string[]) || (p["traits"] as string[]) || char.tags || [];
-      const tagsHtml = rawTags.slice(0, 7).map((t) => `<span class="hover-tag">${formatTag(String(t))}</span>`).join("");
+      const tagsHtml = rawTags.slice(0, 7).map((t) => `<span class="hover-tag">${formatTag(String(t), lang)}</span>`).join("");
       const descHtml = description
         ? `<p class="hover-description">${description.slice(0, 140)}${description.length > 140 ? "…" : ""}</p>`
         : `<p class="hover-description" style="color:#969696;">${t("home.noDescYet")}</p>`;
@@ -277,7 +277,7 @@ function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { li
 }
 
 export default function HomePage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { mode: contentMode } = useContentMode();
   const STYLE_OPTIONS = styleFilterOptions(t, t("home.filterAll"));
   const SORT_OPTIONS = [
@@ -380,7 +380,7 @@ export default function HomePage() {
     } catch {}
   }, []);
 
-  const dynamicCardsHtml = buildDynamicCards(chars, likeStatuses, t);
+  const dynamicCardsHtml = buildDynamicCards(chars, likeStatuses, t, lang);
 
   const handleCardClick = useCallback((e: MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -522,7 +522,7 @@ export default function HomePage() {
               tags={tags.map((t) => t.tag)}
               selectedTags={selectedTags}
               onTagToggle={handleTagToggle}
-              formatLabel={formatTag}
+              formatLabel={(tag) => formatTag(tag, lang)}
               layout="rows"
             />
           </div>

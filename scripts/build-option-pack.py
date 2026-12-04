@@ -186,6 +186,10 @@ def main(xlsx_path: str, variant_args: list) -> None:
     for style in variants:
         print(f"  {style}: {sum(1 for i in items if style in i['variants'])} images")
 
+    # Справочник подписей для сайта (apps/web/lib/optionPackLabels.generated.ts).
+    import subprocess
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build-web-option-labels.py")], check=True)
+
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2:])

@@ -15,6 +15,29 @@
 
 export type { Lang } from "./i18n";
 import type { Lang } from "./i18n";
+import { PACK_LABEL_KEYS, PACK_LABEL_SETS } from "./optionPackLabels.generated";
+import { DE_FR_PHRASE } from "./optionLabelDeFr";
+
+const LANG_INDEX: Record<string, number> = { en: 0, ru: 1, de: 2, fr: 3 };
+
+/** Ключ справочника пака: нижний регистр, `_` → пробел, ё → е (зеркало norm() в скрипте). */
+function packKey(s: string): string {
+  return s.trim().toLowerCase().replace(/ё/g, "е").replace(/_+/g, " ").replace(/\s+/g, " ");
+}
+
+/**
+ * Перевод опции по справочнику пака картинок (pack.json → optionPackLabels.generated.ts):
+ * находит вариант по имени в БД, коду или подписи на любом языке и отдаёт подпись
+ * на языке интерфейса. null — опции нет в паке (тогда работает эвристика ниже).
+ */
+export function packOptionLabel(name: string, lang: Lang): string | null {
+  if (!name) return null;
+  const raw = packKey(name);
+  const idx = PACK_LABEL_KEYS[raw] ?? PACK_LABEL_KEYS[packKey(stripPrefix(name.trim().toLowerCase()))];
+  if (idx == null) return null;
+  const set = PACK_LABEL_SETS[idx];
+  return set?.[LANG_INDEX[lang] ?? 0] || set?.[0] || null;
+}
 
 const PREFIXES = ["img_", "motion_v_", "motion_", "marks_", "type_", "angle_"];
 
@@ -23,7 +46,7 @@ const SMALL_WORDS = new Set(["and", "or", "the", "of", "a", "an", "with", "on", 
 // Аббревиатуры/особые случаи английского отображения.
 const EN_SPECIAL: Record<string, string> = {
   pov: "POV", dp: "DP", mfm: "MFM", asmr: "ASMR", "69": "69",
-  "2d": "2D", o: "O", g: "G", p: "P",
+  "2d": "2D", "3d": "3D", o: "O", g: "G", p: "P",
 };
 
 function stripPrefix(raw: string): string {
@@ -337,15 +360,23 @@ export function toEnglishTag(value: string | null | undefined): string {
  */
 export function localizeOption(name: string, lang: Lang): string {
   if (!name) return "";
+  const fromPack = packOptionLabel(name, lang);
+  if (fromPack) return fromPack;
   // Данные, хранящиеся на русском (часть манифеста). При RU оставляем как есть,
   // при EN переводим обратно по словарю (если знаем), иначе показываем как есть.
   if (/[Ѐ-ӿ]/.test(name)) {
     if (lang === "ru") return name;
-    return RU_TO_EN[name.trim().toLowerCase()] ?? name;
+    const enFromRu = RU_TO_EN[name.trim().toLowerCase()];
+    if (!enFromRu) return name;
+    return lang === "en" ? enFromRu : localizeOption(enFromRu, lang);
   }
 
   const en = humanizeEn(name);
-  if (lang !== "ru") return en;
+  if (lang === "en") return en;
+  if (lang === "de" || lang === "fr") {
+    const pair = DE_FR_PHRASE[normKey(name)];
+    return pair ? pair[lang === "de" ? 0 : 1] : en;
+  }
 
   const key = normKey(name);
   if (RU_PHRASE[key]) return RU_PHRASE[key];

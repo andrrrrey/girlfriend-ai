@@ -237,7 +237,7 @@ export default function CharacterProfilePopup({ character, onClose, onLikeChange
             <h2 style={s.name}>{character.name}{age ? `, ${age}` : ""}</h2>
             <div style={s.tagsRow}>
               {rawTags.slice(0, 10).map((t, i) => (
-                <span key={i} style={s.tag}>{formatTag(String(t))}</span>
+                <span key={i} style={s.tag}>{formatTag(String(t), lang)}</span>
               ))}
             </div>
           </div>

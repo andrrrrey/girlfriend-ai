@@ -1131,7 +1131,7 @@ function ChatPageInner() {
                 <div>
                   <div style={{ color: "#fff", fontSize: 13 }}>{c.name}</div>
                   <div style={{ color: "#848484", fontSize: 11 }}>
-                    {formatTags(c.tags).join(", ")}
+                    {formatTags(c.tags, lang).join(", ")}
                   </div>
                 </div>
               </div>

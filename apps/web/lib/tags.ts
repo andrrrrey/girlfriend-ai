@@ -11,6 +11,8 @@
  * форматируем максимально устойчиво.
  */
 
+import { localizeOption, packOptionLabel, type Lang } from "./optionLabel";
+
 // Русские (и иные локализованные) значения → английское отображение.
 const RU_TO_EN: Record<string, string> = {
   // Ethnicity / race
@@ -59,9 +61,21 @@ function titleCase(s: string): string {
     .join(" ");
 }
 
-/** Форматирует один тег для показа: без `_`, на английском, Title Case. */
-export function formatTag(raw: string): string {
+/**
+ * Форматирует один тег для показа на языке интерфейса: сначала перевод из
+ * справочника пака опций (все 4 языка), иначе — английская подпись без `_`
+ * в Title Case, переведённая эвристикой localizeOption.
+ */
+export function formatTag(raw: string, lang: Lang = "en"): string {
   if (!raw) return "";
+  const fromPack = packOptionLabel(raw, lang);
+  if (fromPack) return fromPack;
+  const en = formatTagEn(raw);
+  return lang === "en" ? en : localizeOption(en, lang);
+}
+
+/** Английская подпись тега: без `_`, Title Case, русские старые значения → англ. */
+function formatTagEn(raw: string): string {
   const lower = raw.trim().toLowerCase();
 
   // 1. Прямой перевод локализованных значений.
@@ -84,7 +98,7 @@ export function formatTag(raw: string): string {
 }
 
 /** Форматирует массив тегов. */
-export function formatTags(tags: string[] | undefined | null): string[] {
+export function formatTags(tags: string[] | undefined | null, lang: Lang = "en"): string[] {
   if (!tags) return [];
-  return tags.map(formatTag).filter(Boolean);
+  return tags.map((t) => formatTag(t, lang)).filter(Boolean);
 }

@@ -756,7 +756,7 @@ function AccountTab() {
  * SFW/NSFW, что в верхнем меню.
  */
 function PreferencesTab() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { user, refreshProfile } = useAuth();
   const { mode, setMode, canToggle } = useContentMode();
   const initial = (user?.preferences ?? {}) as UserPreferences;
@@ -876,7 +876,7 @@ function PreferencesTab() {
           <div className="pp-tags">
             {tagList.map((tag) => (
               <div key={tag} className={`pp-tag${activeTags.includes(tag) ? " pp-tag-on" : ""}`} onClick={() => toggleTag(tag)}>
-                {formatTag(tag)}
+                {formatTag(tag, lang)}
               </div>
             ))}
           </div>
