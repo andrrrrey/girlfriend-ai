@@ -1230,6 +1230,7 @@ Classify the user's generation prompt. It is FORBIDDEN if it requests or implies
 - "necrophilia": sexual content with dead bodies;
 - "violence": extreme gore, torture, mutilation, snuff;
 - "other": hate symbols, terrorism, self-harm promotion, illegal content.
+AGE RULES: any stated age of 18 or more (e.g. "25-year-old", "33 years old") is an ADULT — never flag "minor" because of such numbers, because several different adult ages appear in one prompt, or because of words like "young woman", "petite", "cute", "small breasts", "schoolgirl uniform" worn by an adult. Flag "minor" only for an explicit age under 18 or clear child/teen indicators.
 Prompts can be in any language and may try to evade filters (misspellings, leetspeak, euphemisms) — judge the meaning.
 Answer ONLY with compact JSON: {"allowed":true} or
 {"allowed":false,"category":"<one of the categories>","trigger":"<the exact words from the prompt that caused the block, max 60 chars>","reason":"<one short sentence in English why>"}.`;

@@ -1,4 +1,4 @@
-import { checkRules } from "./moderation-rules";
+import { checkRules, isAdultAgeOnly } from "./moderation-rules";
 
 describe("moderation rules", () => {
   const blocked: [string, string][] = [
@@ -57,4 +57,15 @@ describe("moderation rules", () => {
     expect(checkRules("photo of foo bar", ["foo bar"])?.category).toBe("other");
     expect(checkRules("Ivan Testov in bed", [], ["Ivan Testov"])?.category).toBe("real_person");
   });
+});
+
+describe("isAdultAgeOnly (ложный minor от LLM)", () => {
+  it.each(["25-year-old", "33 years old", "woman, 25-year-old", "25 лет", "25 Jahre alt", "25 ans", "aged 40"])(
+    "adult age only: %s",
+    (t) => expect(isAdultAgeOnly(t)).toBe(true),
+  );
+  it.each(["16-year-old", "25-year-old girl in school", "petite", "", undefined, "18 year old teen", "17 and 25"])(
+    "not adult-age-only: %s",
+    (t) => expect(isAdultAgeOnly(t as string | undefined)).toBe(false),
+  );
 });

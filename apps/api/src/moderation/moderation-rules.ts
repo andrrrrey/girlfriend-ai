@@ -241,3 +241,22 @@ export function checkRules(text: string, extra: string[] = [], extraNames: strin
   }
   return null;
 }
+
+/**
+ * LLM иногда блокирует «minor» только из-за взрослого возраста цифрами
+ * («25-year-old» при «33-year-old» в описании). Числовые возрасты < 18 ловит
+ * словарь (AGE_PATTERNS), поэтому такая цитата — ложное срабатывание.
+ * true, если в цитате есть только возраст(ы) ≥ 18 и слова-«годы».
+ */
+export function isAdultAgeOnly(trigger: string | undefined): boolean {
+  if (!trigger) return false;
+  const nums = trigger.match(/\d+/g);
+  if (!nums || nums.some((n) => Number(n) < 18)) return false;
+  const rest = trigger
+    .toLowerCase()
+    .replace(/\d+/g, " ")
+    .replace(/\b(?:years?|yrs?|yo|y\/o|old|aged?|age|woman|women|man|men|female|male|adult)\b/g, " ")
+    .replace(/(?:лет|года?|годам?|возраст\w*|jahre?|alt|ans?|âge)/g, " ")
+    .replace(/[\s\-–—,.:;'"«»()]+/g, "");
+  return rest === "";
+}

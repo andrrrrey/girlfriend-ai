@@ -13,7 +13,7 @@ import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { createHash } from "crypto";
 import { loadEnv } from "@repo/config";
 import { PrismaService } from "../prisma.service";
-import { checkRules, type ModerationCategory } from "./moderation-rules";
+import { checkRules, isAdultAgeOnly, type ModerationCategory } from "./moderation-rules";
 
 const env = loadEnv();
 const AI_BASE = `http://${env.AI_HOST}:${env.AI_PORT}`;
@@ -136,7 +136,13 @@ export class ModerationService {
       if (opts.contentMode !== "sfw") return { allowed: false, category: "unavailable", source: "unavailable" };
       return { allowed: true };
     }
-    const verdict: ModerationVerdict = llm.allowed
+    const falseMinor = !llm.allowed && llm.category === "minor" && isAdultAgeOnly(llm.trigger);
+    if (falseMinor) {
+      this.logger.warn(
+        `moderation LLM "minor" overridden (adult age only): model=${llm.model ?? "-"} match=${JSON.stringify(llm.trigger)} reason=${JSON.stringify(llm.reason ?? null)}`,
+      );
+    }
+    const verdict: ModerationVerdict = llm.allowed || falseMinor
       ? { allowed: true }
       : {
           allowed: false,
