@@ -340,6 +340,42 @@ export default function AdminPaymentsPage() {
     }
   };
 
+  const removeProduct = async (product: AdminProduct) => {
+    if (!window.confirm(`Удалить тариф «${product.title}»? Это нельзя отменить. Прошлые платежи по нему сохранятся.`)) return;
+    try {
+      await adminPayments.deleteProduct(product.id);
+      if (editing && editing !== "new" && editing.id === product.id) setEditing(null);
+      setProducts(await adminPayments.getProducts());
+      flash(`Тариф «${product.title}» удалён`);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const [simStatus, setSimStatus] = useState<"finished" | "partially_paid" | "failed" | "expired">("finished");
+  const [simBusy, setSimBusy] = useState(false);
+  const nowSandbox = providers.some((p) => p.provider === "nowpayments" && p.mode === "sandbox");
+
+  /** Имитация IPN NOWPayments: события обрабатываются в фоне, поэтому карточку обновляем с паузой. */
+  const simulate = async (payment: AdminPayment) => {
+    setSimBusy(true);
+    try {
+      const result = await adminPayments.simulate(payment.id, simStatus);
+      if (!result.ok) {
+        setError(`Webhook ответил HTTP ${result.httpStatus}: ${result.response} (${result.webhookUrl})`);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      setDetail(await adminPayments.get(payment.id));
+      await loadPayments();
+      flash(`Тестовое уведомление «${simStatus}» принято webhook-ом`);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSimBusy(false);
+    }
+  };
+
   const refund = (payment: AdminPayment, transactionId: string, maxMinor: number) => {
     const rawAmount = window.prompt(`Сумма возврата в ${payment.currency}. Пусто — полный возврат (${(maxMinor / 100).toFixed(2)}).`, "");
     if (rawAmount === null) return;
@@ -437,7 +473,14 @@ export default function AdminPaymentsPage() {
                       />
                       {product.isDefault && !product.active && <span style={{ color: "#e3a364", fontSize: 11, marginLeft: 6 }}>не продаётся</span>}
                     </td>
-                    <td style={cell}><button style={adminStyles.btnSecondary} onClick={() => setEditing(product)}>Изменить</button></td>
+                    <td style={{ ...cell, whiteSpace: "nowrap" }}>
+                      <button style={adminStyles.btnSecondary} onClick={() => setEditing(product)}>Изменить</button>
+                      {!product.active && (
+                        <button style={{ ...adminStyles.btnSecondary, marginLeft: 6, color: "#e36466" }} onClick={() => removeProduct(product)}>
+                          Удалить
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -578,6 +621,27 @@ export default function AdminPaymentsPage() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {detail.provider === "nowpayments" && nowSandbox && detail.externalId && (
+                <div style={{ border: "1px dashed #5a4a1a", borderRadius: 4, padding: 12, marginTop: 12 }}>
+                  <div style={{ color: "#f0b429", fontSize: 12, marginBottom: 8 }}>
+                    Тестовая оплата (sandbox NOWPayments). В песочнице нет тестовых монет, поэтому сюда отправляется подписанное
+                    IPN-уведомление на наш webhook — как его прислал бы NOWPayments. Оно проходит проверку подписи и начисляет
+                    покупку. В боевом режиме блок скрыт и сервер такой запрос отклонит.
+                  </div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <select style={{ ...adminStyles.input, width: 260 }} value={simStatus} onChange={(e) => setSimStatus(e.target.value as typeof simStatus)}>
+                      <option value="finished">finished — успешная оплата</option>
+                      <option value="partially_paid">partially_paid — недоплата</option>
+                      <option value="failed">failed — ошибка</option>
+                      <option value="expired">expired — истёк срок</option>
+                    </select>
+                    <button style={adminStyles.button} disabled={simBusy} onClick={() => simulate(detail)}>
+                      {simBusy ? "Отправка..." : "Имитировать оплату"}
+                    </button>
+                  </div>
                 </div>
               )}
 

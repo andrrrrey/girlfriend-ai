@@ -90,6 +90,17 @@ describe("NowPaymentsProvider", () => {
     expect(repeated).toEqual([expect.objectContaining({ kind: "fraud_alert" })]);
   });
 
+  it("тестовое IPN из админки проходит проверку подписи и даёт оплату", async () => {
+    const { body, signature } = await provider.buildTestIpn(payment, "finished");
+    const events = await provider.parseWebhook({ rawBody: Buffer.from(body), headers: { "x-nowpayments-sig": signature } });
+    expect(events).toEqual([expect.objectContaining({ kind: "paid", amountMinor: 1050, currency: "USD" })]);
+  });
+
+  it("тестовое IPN нельзя собрать в боевом режиме", async () => {
+    config.mode = "live";
+    await expect(provider.buildTestIpn(payment, "finished")).rejects.toThrow("sandbox");
+  });
+
   it("без email и пароля сверка ничего не запрашивает", async () => {
     await expect(provider.fetchState(payment)).resolves.toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();

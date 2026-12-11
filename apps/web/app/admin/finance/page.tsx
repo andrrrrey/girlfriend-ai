@@ -289,6 +289,24 @@ export default function AdminFinancePage() {
     }
   };
 
+  const deleteProduct = async (p: { id: string; title: string; active: boolean }) => {
+    if (p.active) {
+      setError(`Тариф «${p.title}» продаётся: сначала выключите его в разделе «Платежи».`);
+      return;
+    }
+    if (!confirm(`Удалить тариф «${p.title}»? Это нельзя отменить. Прошлые платежи по нему сохранятся.`)) return;
+    setBusy(true);
+    try {
+      await adminPayments.deleteProduct(p.id);
+      flash(`Тариф «${p.title}» удалён.`);
+      if (form) recalc(form);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const createGridProducts = async () => {
     if (!result?.grid.length) return;
     const gridKey = (g: { kind: string; priceUsd: number }) => `${g.kind}|${g.priceUsd}`;
@@ -609,6 +627,16 @@ export default function AdminFinancePage() {
                               onClick={() => applyProductCredits(p.id, p.maxCreditsAtTarget)}
                             >
                               Установить {p.maxCreditsAtTarget}
+                            </button>
+                          )}
+                          {!p.active && (
+                            <button
+                              style={{ ...adminStyles.btnSecondary, marginLeft: 6, color: "#e36466" }}
+                              disabled={busy}
+                              onClick={() => deleteProduct(p)}
+                              title="Удалить выключенный тариф"
+                            >
+                              Удалить
                             </button>
                           )}
                         </td>

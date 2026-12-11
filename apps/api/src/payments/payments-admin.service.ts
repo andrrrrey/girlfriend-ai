@@ -13,7 +13,8 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma.service";
-import type { PaymentRefundDto, ProductDto, UpdateProviderDto } from "./dto/admin-payments.dto";
+import type { PaymentRefundDto, ProductDto, SimulatePaymentDto, UpdateProviderDto } from "./dto/admin-payments.dto";
+import { NowPaymentsProvider } from "./providers/nowpayments.provider";
 import { PaymentRegistryService } from "./payment-registry.service";
 import { PAYMENT_PROVIDER_IDS, type PaymentProvider, type PaymentProviderId } from "./payment-provider";
 import { PaymentsService } from "./payments.service";
@@ -176,6 +177,20 @@ export class PaymentsAdminService {
     });
   }
 
+  /**
+   * Удаляет тариф. Продаваемый сначала нужно выключить, чтобы не убрать его с витрины
+   * случайно. Платежи хранят снимок тарифа (название, цена, кредиты, срок), а ссылка
+   * на продукт у них обнуляется (onDelete: SetNull), поэтому история и начатые оплаты не страдают.
+   */
+  async deleteProduct(id: string, actorUserId: string) {
+    const existing = await this.prisma.billingProduct.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("Product not found");
+    if (existing.active) throw new BadRequestException("Сначала выключите тариф (снимите «Продаётся»), потом удаляйте");
+    await this.prisma.billingProduct.delete({ where: { id } });
+    this.logger.log(`billing product ${id} (${existing.title}) deleted by ${actorUserId}`);
+    return { ok: true };
+  }
+
   private productData(dto: ProductDto) {
     if (dto.kind === "premium" && !dto.periodDays) throw new BadRequestException("Premium requires a period in days");
     if (dto.kind === "credits" && dto.credits < 1) throw new BadRequestException("A credit pack requires credits");
@@ -258,6 +273,41 @@ export class PaymentsAdminService {
     if (count === 0) throw new NotFoundException("Payment not found");
     this.logger.log(`payment ${id} review resolved by ${actorUserId}`);
     return { ok: true };
+  }
+
+  /**
+   * Имитация оплаты NOWPayments в sandbox: подписанное IPN отправляется на наш
+   * webhook по HTTP, как его прислал бы NOWPayments, и проходит весь обычный путь
+   * (прокси, проверка подписи, очередь событий, начисление).
+   */
+  async simulatePayment(id: string, dto: SimulatePaymentDto, actorUserId: string) {
+    const payment = await this.prisma.payment.findUnique({ where: { id } });
+    if (!payment) throw new NotFoundException("Payment not found");
+    const provider = this.registry.get(payment.provider);
+    if (!(provider instanceof NowPaymentsProvider)) {
+      throw new BadRequestException("Имитация оплаты есть только у NOWPayments");
+    }
+    const status = dto.status ?? "finished";
+    let ipn: { body: string; signature: string };
+    try {
+      ipn = await provider.buildTestIpn(payment, status);
+    } catch (err: any) {
+      throw new BadRequestException(err?.message ?? "Cannot build test IPN");
+    }
+    const url = this.payments.webhookUrl(provider.id);
+    this.logger.log(`payment ${id}: test IPN ${status} sent by ${actorUserId}`);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-nowpayments-sig": ipn.signature },
+        body: ipn.body,
+        signal: AbortSignal.timeout(15_000),
+      });
+      const text = (await res.text()).slice(0, 300);
+      return { ok: res.ok, httpStatus: res.status, webhookUrl: url, response: text };
+    } catch (err: any) {
+      return { ok: false, httpStatus: 0, webhookUrl: url, response: `Webhook недоступен: ${err?.message ?? err}` };
+    }
   }
 
   /** Только запрос к провайдеру: кредиты и статус изменит его постбэк. */

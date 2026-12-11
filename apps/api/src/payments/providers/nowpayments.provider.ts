@@ -34,6 +34,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGNATURE_HEADER = "x-nowpayments-sig";
 
+/** Статусы, которые админ может имитировать в sandbox. */
+export const TEST_IPN_STATUSES = ["finished", "partially_paid", "failed", "expired"] as const;
+export type TestIpnStatus = (typeof TEST_IPN_STATUSES)[number];
+
 /** Поля платежа из IPN и из GET /v1/payment. */
 export interface NowPayment {
   payment_id: number | string;
@@ -195,6 +199,36 @@ export class NowPaymentsProvider implements PaymentProvider {
     return (list.data ?? [])
       .filter((np) => np.order_id == null || np.order_id === payment.id)
       .flatMap((np) => paymentToEvents(np, payment.id, invoiceId));
+  }
+
+  /**
+   * Подписанное IPN для имитации оплаты из админки. Только в sandbox: в песочнице
+   * NOWPayments нет тестовых монет, а в боевом режиме поддельная оплата выдала бы товар.
+   */
+  async buildTestIpn(payment: Payment, status: TestIpnStatus): Promise<{ body: string; signature: string }> {
+    const { mode, secrets } = await this.configs.load(this.id);
+    if (mode !== "sandbox") throw new Error("Имитация оплаты доступна только в режиме sandbox");
+    if (payment.provider !== this.id || !payment.externalId) throw new Error("Платёж не создан через NOWPayments");
+    const secret = secrets.NOWPAYMENTS_IPN_SECRET;
+    if (!secret) throw new Error("NOWPayments IPN secret is not configured");
+    const price = Number(fromMinor(payment.amountMinor));
+    const payload = {
+      payment_id: Date.now(),
+      parent_payment_id: null,
+      invoice_id: /^\d+$/.test(payment.externalId) ? Number(payment.externalId) : payment.externalId,
+      payment_status: status,
+      pay_address: "sandbox-test",
+      price_amount: price,
+      price_currency: payment.currency.toLowerCase(),
+      pay_amount: price,
+      actually_paid: status === "partially_paid" ? price / 2 : status === "finished" ? price : 0,
+      pay_currency: "usdttrc20",
+      order_id: payment.id,
+      order_description: "Digital services",
+      outcome_amount: price,
+      outcome_currency: "usdttrc20",
+    };
+    return { body: JSON.stringify(payload), signature: signIpn(payload, secret) };
   }
 
   /** Проверяет API-ключ (список монет требует x-api-key), а если заданы — и логин для сверки. */

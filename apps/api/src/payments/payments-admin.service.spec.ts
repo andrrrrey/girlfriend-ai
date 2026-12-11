@@ -41,6 +41,7 @@ function setup() {
       update: jest.fn(async ({ data }: any) => data),
       updateMany: jest.fn(async () => ({ count: 1 })),
       findUnique: jest.fn(async () => ({ id: "p1" })),
+      delete: jest.fn(async () => ({ id: "p1" })),
     },
     payment: {
       findUnique: jest.fn(async () => ({ id: "pay-1", provider: "upgate" })),
@@ -175,6 +176,20 @@ describe("PaymentsAdminService", () => {
       const { service, prisma } = setup();
       prisma.billingProduct.findUnique.mockResolvedValue(null);
       await expect(service.updateProduct("x", productDto())).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("удаляет выключенный тариф", async () => {
+      const { service, prisma } = setup();
+      prisma.billingProduct.findUnique.mockResolvedValue({ id: "p1", active: false, title: "490" });
+      await expect(service.deleteProduct("p1", ACTOR)).resolves.toEqual({ ok: true });
+      expect(prisma.billingProduct.delete).toHaveBeenCalledWith({ where: { id: "p1" } });
+    });
+
+    it("продаваемый тариф не удаляет", async () => {
+      const { service, prisma } = setup();
+      prisma.billingProduct.findUnique.mockResolvedValue({ id: "p1", active: true, title: "490" });
+      await expect(service.deleteProduct("p1", ACTOR)).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.billingProduct.delete).not.toHaveBeenCalled();
     });
   });
 

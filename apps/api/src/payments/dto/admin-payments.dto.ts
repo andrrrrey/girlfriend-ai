@@ -5,6 +5,8 @@
 
 import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from "class-validator";
 
+import { TEST_IPN_STATUSES, type TestIpnStatus } from "../providers/nowpayments.provider";
+
 /** Каталог принимает только валюты с двумя знаками: так считает money.ts. */
 export const PRODUCT_CURRENCIES = ["USD", "EUR", "GBP"] as const;
 
@@ -84,4 +86,11 @@ export class BlockUserDto {
   @MinLength(1)
   @MaxLength(500)
   reason!: string;
+}
+
+export class SimulatePaymentDto {
+  /** Какой статус NOWPayments имитировать; по умолчанию успешная оплата */
+  @IsOptional()
+  @IsIn(TEST_IPN_STATUSES)
+  status?: TestIpnStatus;
 }

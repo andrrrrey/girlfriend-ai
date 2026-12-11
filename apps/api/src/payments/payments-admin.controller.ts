@@ -12,11 +12,11 @@
  *   POST /admin/payments/users/:id/block|unblock — блокировка покупок
  */
 
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { Roles, RolesGuard } from "../auth/guards/roles.guard";
-import { PaymentRefundDto, BlockUserDto, ProductDto, UpdateProviderDto } from "./dto/admin-payments.dto";
+import { PaymentRefundDto, BlockUserDto, ProductDto, SimulatePaymentDto, UpdateProviderDto } from "./dto/admin-payments.dto";
 import { PaymentsAdminService } from "./payments-admin.service";
 
 @ApiTags("admin-payments")
@@ -64,6 +64,12 @@ export class PaymentsAdminController {
     return this.admin.updateProduct(id, dto);
   }
 
+  @ApiOperation({ summary: "Delete a disabled catalog product" })
+  @Delete("products/:id")
+  deleteProduct(@Req() req: any, @Param("id", ParseUUIDPipe) id: string) {
+    return this.admin.deleteProduct(id, req.user.id);
+  }
+
   @ApiOperation({ summary: "Payments with filters" })
   @Get()
   listPayments(
@@ -99,6 +105,13 @@ export class PaymentsAdminController {
   @Post(":id/refund")
   refund(@Req() req: any, @Param("id", ParseUUIDPipe) id: string, @Body() dto: PaymentRefundDto) {
     return this.admin.refund(id, dto, req.user.id);
+  }
+
+  @ApiOperation({ summary: "Simulate a NOWPayments IPN for this payment (sandbox only)" })
+  @HttpCode(HttpStatus.OK)
+  @Post(":id/simulate")
+  simulatePayment(@Req() req: any, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SimulatePaymentDto) {
+    return this.admin.simulatePayment(id, dto, req.user.id);
   }
 
   @ApiOperation({ summary: "Block a user's purchases" })

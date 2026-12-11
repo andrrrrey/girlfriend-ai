@@ -3880,6 +3880,11 @@ export const adminPayments = {
     return apiFetch(`/admin/payments/products/${id}`, { method: "PUT", body: JSON.stringify(data) });
   },
 
+  /** Удаляет выключенный тариф; продаваемый сервер не удалит. */
+  async deleteProduct(id: string): Promise<void> {
+    await apiFetch(`/admin/payments/products/${id}`, { method: "DELETE" });
+  },
+
   async list(filters: AdminPaymentFilters = {}): Promise<{ items: AdminPayment[]; nextCursor: string | null }> {
     const query = new URLSearchParams();
     if (filters.status) query.set("status", filters.status);
@@ -3900,6 +3905,14 @@ export const adminPayments = {
 
   async resolveReview(id: string): Promise<void> {
     await apiFetch(`/admin/payments/${id}/resolve`, { method: "POST" });
+  },
+
+  /** Sandbox NOWPayments: шлёт на наш webhook подписанное IPN с выбранным статусом. */
+  async simulate(
+    id: string,
+    status: "finished" | "partially_paid" | "failed" | "expired",
+  ): Promise<{ ok: boolean; httpStatus: number; webhookUrl: string; response: string }> {
+    return apiFetch(`/admin/payments/${id}/simulate`, { method: "POST", body: JSON.stringify({ status }) });
   },
 
   /** Запрашивает возврат у провайдера; статус изменится, когда придёт постбэк. */
