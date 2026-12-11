@@ -266,7 +266,7 @@ export class GenerationService {
 
   async createImageJob(
     userId: string,
-    data: { prompt: string; negativePrompt?: string; model?: string; aspectRatio?: string; provider?: string; generationStyle?: string; count?: number; initImageUrl?: string; characterId?: string; seed?: number; contentMode?: "nsfw" | "sfw"; denoise?: number; engine?: "sdxl" | "kontext"; hiresFix?: boolean },
+    data: { prompt: string; negativePrompt?: string; model?: string; aspectRatio?: string; provider?: string; generationStyle?: string; count?: number; initImageUrl?: string; characterId?: string; seed?: number; contentMode?: "nsfw" | "sfw"; denoise?: number; engine?: "sdxl" | "kontext"; hiresFix?: boolean; moderationText?: string },
     opts: GenerationJobOptions = {},
   ) {
     let prompt = data.prompt;
@@ -280,10 +280,12 @@ export class GenerationService {
       prompt = await this.translateToEnglish(prompt);
     }
     // Обязательная проверка на запрещённое — до резерва кредитов и постановки задания.
+    // Словарь — по всему промпту; LLM — только по тексту пользователя (опции каталога наши).
     await this.moderation.assertAllowed([originalPrompt, prompt !== originalPrompt ? prompt : null], {
       contentMode,
       userId,
       kind: "image",
+      llmTexts: data.moderationText !== undefined ? [data.moderationText] : undefined,
     });
 
     const resolvedProvider = data.provider || IMAGE_MODELS.find((m) => m.id === data.model)?.provider;
@@ -636,6 +638,8 @@ export class GenerationService {
       seed?: number;
       contentMode?: "nsfw" | "sfw";
       characterId?: string;
+      /** Свободный текст пользователя для LLM-модерации (из спецификации); нет — LLM проверяет весь промпт. */
+      moderationText?: string;
     },
     opts: GenerationJobOptions = {},
   ) {
@@ -651,10 +655,12 @@ export class GenerationService {
     // Режим контента (nsfw|sfw) — независим от режима видео (scratch|img2vid).
     const contentMode: "nsfw" | "sfw" = data.contentMode === "sfw" ? "sfw" : "nsfw";
     // Обязательная проверка на запрещённое — до резерва кредитов и постановки задания.
+    // Словарь — по всему промпту; LLM — только по тексту пользователя (опции каталога наши).
     await this.moderation.assertAllowed([originalPrompt, prompt !== originalPrompt ? prompt : null], {
       contentMode,
       userId,
       kind: "video",
+      llmTexts: data.moderationText !== undefined ? [data.moderationText] : undefined,
     });
     // Для режимов img2vid/continue модель определяется режимом, если не задана явно.
     const model = data.model || VIDEO_MODE_DEFAULT_MODEL[mode];

@@ -203,3 +203,34 @@ export function parseGenerationSpec(raw: unknown): GenerationSpec {
       : undefined,
   });
 }
+
+/** Значение «без каталога» похоже на ввод пользователя, а не на кнопку интерфейса (там 1–3 слова). */
+const looksTyped = (v: string): boolean => v.trim().length > 30 || v.trim().split(/\s+/).length > 3;
+
+/**
+ * Свободный текст пользователя из спецификации — только он идёт в LLM-модерацию.
+ * Опции каталога (позы, одежда, сцены…) написаны и одобрены нами: их проверяет
+ * лишь словарь, иначе LLM блокирует наши же формулировки («his weight pressing
+ * her into bed»). Сюда входят userText, props и значения полей без каталога
+ * (цвет глаз, время суток…), если они не похожи на подпись кнопки — защита от
+ * подсовывания текста через API в обход userText.
+ */
+export function moderationFreeText(spec: GenerationSpec): string {
+  const c = spec.character ?? {};
+  const loose: (string | undefined)[] = [
+    c.gender, c.eyeColor, c.hairColor, c.hairLength, c.height,
+    ...(c.eyeFeatures ?? []), ...(c.faceFeatures ?? []),
+    ...(spec.appearance?.condition ?? []),
+    ...(spec.scene?.timeOfDay ?? []), ...(spec.scene?.weather ?? []), ...(spec.scene?.particles ?? []),
+    ...(spec.scene?.environmentEffects ?? []),
+    ...(spec.camera?.lens ?? []), ...(spec.camera?.lighting ?? []),
+  ];
+  return [
+    spec.userText,
+    spec.scene?.props,
+    ...loose.filter((v): v is string => typeof v === "string" && looksTyped(v)),
+  ]
+    .map((v) => (v ?? "").trim())
+    .filter(Boolean)
+    .join("\n");
+}

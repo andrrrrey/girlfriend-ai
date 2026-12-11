@@ -114,7 +114,10 @@ export class ModerationService {
   }
 
   /** Проверка без исключения. Тексты (исходный и переведённый) проверяются вместе. */
-  async check(texts: (string | undefined | null)[], opts: { contentMode?: "nsfw" | "sfw" } = {}): Promise<ModerationVerdict> {
+  async check(
+    texts: (string | undefined | null)[],
+    opts: { contentMode?: "nsfw" | "sfw"; llmTexts?: (string | undefined | null)[] } = {},
+  ): Promise<ModerationVerdict> {
     const parts = texts.map((t) => (t ?? "").trim()).filter(Boolean);
     if (!parts.length) return { allowed: true };
     const settings = await this.loadSettings();
@@ -125,7 +128,11 @@ export class ModerationService {
     }
     if (!settings.llm) return { allowed: true };
 
-    const joined = parts.join("\n");
+    // llmTexts — только то, что пользователь написал сам (опции каталога наши и
+    // проверены словарём выше). Пусто — LLM не нужна: свободного текста нет.
+    const llmParts = opts.llmTexts ? opts.llmTexts.map((t) => (t ?? "").trim()).filter(Boolean) : parts;
+    if (!llmParts.length) return { allowed: true };
+    const joined = llmParts.join("\n");
     const key = createHash("sha256").update(joined).digest("hex");
     const cached = this.cache.get(key);
     if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.verdict;
@@ -164,7 +171,7 @@ export class ModerationService {
   /** Бросает 400 PROMPT_FORBIDDEN, если запрос нарушает список запретов. */
   async assertAllowed(
     texts: (string | undefined | null)[],
-    opts: { contentMode?: "nsfw" | "sfw"; userId?: string; kind?: string } = {},
+    opts: { contentMode?: "nsfw" | "sfw"; userId?: string; kind?: string; llmTexts?: (string | undefined | null)[] } = {},
   ): Promise<void> {
     const verdict = await this.check(texts, opts);
     if (verdict.allowed) return;

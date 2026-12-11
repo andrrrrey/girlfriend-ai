@@ -14,7 +14,7 @@ import { IMAGE_MODELS } from "../models";
 import type { GenerationService } from "../generation.service";
 import { OptionCatalogService } from "./option-catalog.service";
 import { CharacterIdentityService } from "./character-identity.service";
-import type { GenerationSpec } from "./generation-spec";
+import { moderationFreeText, type GenerationSpec } from "./generation-spec";
 import {
   buildCharacterImagePrompt,
   composeChatExtra,
@@ -52,6 +52,7 @@ export class GenerationSpecService {
   async toImageJob(spec: GenerationSpec, userId: string): Promise<ImageJobInput> {
     const catalog = await this.catalog.get(spec.contentMode);
     const base = {
+      moderationText: moderationFreeText(spec),
       aspectRatio: spec.aspectRatio,
       count: spec.count,
       contentMode: spec.contentMode,
@@ -124,6 +125,7 @@ export class GenerationSpecService {
         // Вертикальное — как «кружочек»/сторис в мессенджере.
         aspectRatio: spec.aspectRatio ?? "9:16",
         contentMode: spec.contentMode,
+        moderationText: moderationFreeText(spec),
       };
     }
     const mode = spec.video?.mode ?? "scratch";
@@ -157,6 +159,7 @@ export class GenerationSpecService {
       initVideoKey: mode === "continue" ? spec.video?.initVideoKey : undefined,
       count: spec.count,
       contentMode: spec.contentMode,
+      moderationText: moderationFreeText(spec),
     };
   }
 
