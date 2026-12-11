@@ -17,6 +17,7 @@ import { ApiError, payments, type BillingProduct, type PaymentProviderId } from 
 export const METHOD_LABELS: Record<PaymentProviderId, TKey> = {
   upgate: "pay.methodUpgate",
   coingate: "pay.methodCoingate",
+  nowpayments: "pay.methodNowpayments",
 };
 
 const ERROR_KEYS: Record<string, TKey> = {
@@ -146,7 +147,7 @@ export function CheckoutModal({
         {product.kind === "premium" && method === "upgate" && (
           <div className="pay-muted">{t("pay.renewsAuto", { days: product.periodDays ?? 0 })}</div>
         )}
-        {product.kind === "premium" && method === "coingate" && (
+        {product.kind === "premium" && (method === "coingate" || method === "nowpayments") && (
           <div className="pay-muted">{t("pay.noRenewalCrypto")}</div>
         )}
 

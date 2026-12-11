@@ -16,6 +16,7 @@ import { PaymentsController } from "./payments.controller";
 import { PaymentsService } from "./payments.service";
 import { ProviderConfigService } from "./provider-config.service";
 import { CoinGateProvider } from "./providers/coingate.provider";
+import { NowPaymentsProvider } from "./providers/nowpayments.provider";
 import { UpGateProvider } from "./providers/upgate.provider";
 
 @Module({
@@ -24,10 +25,15 @@ import { UpGateProvider } from "./providers/upgate.provider";
     PrismaService,
     CoinGateProvider,
     UpGateProvider,
+    NowPaymentsProvider,
     {
       provide: PAYMENT_PROVIDERS,
-      useFactory: (coingate: CoinGateProvider, upgate: UpGateProvider): PaymentProvider[] => [coingate, upgate],
-      inject: [CoinGateProvider, UpGateProvider],
+      useFactory: (coingate: CoinGateProvider, upgate: UpGateProvider, nowpayments: NowPaymentsProvider): PaymentProvider[] => [
+        coingate,
+        upgate,
+        nowpayments,
+      ],
+      inject: [CoinGateProvider, UpGateProvider, NowPaymentsProvider],
     },
     ProviderConfigService,
     PaymentRegistryService,

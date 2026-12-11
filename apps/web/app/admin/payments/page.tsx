@@ -13,14 +13,20 @@ import {
 import { adminStyles } from "../admin-styles";
 import { AdminTabs } from "../AdminTabs";
 
-const PROVIDER_TITLES: Record<string, string> = { coingate: "CoinGate", upgate: "UpGate" };
+const PROVIDER_TITLES: Record<string, string> = { coingate: "CoinGate", upgate: "UpGate", nowpayments: "NOWPayments" };
 const SECRET_LABELS: Record<string, string> = {
   COINGATE_API_TOKEN: "API-токен",
   UPGATE_API_KEY: "API-ключ",
+  NOWPAYMENTS_API_KEY: "API-ключ (Settings → Payments → API keys)",
+  NOWPAYMENTS_IPN_SECRET: "IPN secret key — проверка подписи уведомлений (Settings → Payments → Instant payment notifications)",
+  NOWPAYMENTS_EMAIL: "Email аккаунта NOWPayments — для сверки платежей",
+  NOWPAYMENTS_PASSWORD: "Пароль аккаунта NOWPayments — для сверки платежей",
   UPGATE_WEBHOOK_SECRETS: "Секрет подписи постбэков (при ротации — старый и новый через запятую)",
 };
 const PROVIDER_NOTES: Record<string, string> = {
   coingate: "В API App выберите формат callback JSON. Возвраты выполняются в кабинете CoinGate.",
+  nowpayments:
+    "IPN URL передаётся с каждым инвойсом, в кабинете его указывать не нужно. Для sandbox нужен отдельный аккаунт на sandbox.nowpayments.io со своими ключами. Email и пароль необязательны: без них не работает автоматическая сверка платежей при потерянном IPN. Возвраты выполняются в кабинете NOWPayments.",
   upgate: "В кабинете укажите Webhook URL и включите постбэки SUBSCRIPTION: без них автопродление работать не будет.",
 };
 const STATUSES = ["created", "pending", "paid", "refunded", "partially_refunded", "charged_back", "failed", "expired", "canceled"];
@@ -119,12 +125,13 @@ function ProviderCard({
         </select>
       </div>
 
-      {provider.requiredSecrets.map((name) => {
+      {[...provider.requiredSecrets, ...(provider.optionalSecrets ?? [])].map((name) => {
         const saved = provider.secrets[name];
+        const optional = !provider.requiredSecrets.includes(name);
         return (
           <div key={name} style={adminStyles.field}>
             <label style={adminStyles.label}>
-              {SECRET_LABELS[name] ?? name}: {saved ? `задан (${saved.hint})` : "не задан"}
+              {SECRET_LABELS[name] ?? name}{optional ? " (необязательно)" : ""}: {saved ? `задан (${saved.hint})` : "не задан"}
             </label>
             <input
               style={adminStyles.input}

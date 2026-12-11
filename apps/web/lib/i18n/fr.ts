@@ -871,6 +871,7 @@ export const fr: Record<keyof typeof en, string> = {
   "pay.method": "Moyen de paiement",
   "pay.methodUpgate": "Carte bancaire et autres moyens",
   "pay.methodCoingate": "Cryptomonnaie",
+  "pay.methodNowpayments": "Cryptomonnaie (300+ cryptos)",
   "pay.noRenewalCrypto": "Paiement unique. Pas de renouvellement automatique : renouvelle manuellement avant la fin de la période.",
   "pay.renewsAuto": "Se renouvelle automatiquement tous les {days} jours jusqu'à résiliation.",
   "pay.terms": "Je confirme avoir 18 ans ou plus et j'accepte les conditions d'achat des services numériques.",

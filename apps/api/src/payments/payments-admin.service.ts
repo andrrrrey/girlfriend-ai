@@ -25,6 +25,7 @@ const STATS_DAYS = 30;
 const ALLOWED_SETTINGS: Record<PaymentProviderId, Record<string, RegExp>> = {
   coingate: { COINGATE_RECEIVE_CURRENCY: /^(?:[A-Z0-9]{2,10}|DO_NOT_CONVERT)$/ },
   upgate: {},
+  nowpayments: {},
 };
 
 /** callback_token_hash наружу не отдаём. */
@@ -76,6 +77,7 @@ export class PaymentsAdminService {
     return {
       ...(await this.configs.describe(id)),
       requiredSecrets: this.registry.get(id)?.requiredSecrets ?? [],
+      optionalSecrets: this.registry.get(id)?.optionalSecrets ?? [],
       webhookUrl: this.payments.webhookUrl(id),
       available: await this.registry.isEnabled(id),
     };
@@ -83,7 +85,8 @@ export class PaymentsAdminService {
 
   async updateProvider(id: string, dto: UpdateProviderDto, actorUserId: string) {
     const provider = this.requireProvider(id);
-    const unknownSecret = Object.keys(dto.secrets).find((name) => !provider.requiredSecrets.includes(name));
+    const knownSecrets = [...provider.requiredSecrets, ...(provider.optionalSecrets ?? [])];
+    const unknownSecret = Object.keys(dto.secrets).find((name) => !knownSecrets.includes(name));
     if (unknownSecret) throw new BadRequestException(`Unknown secret: ${unknownSecret}`);
     if (Object.values(dto.secrets).some((value) => typeof value !== "string")) {
       throw new BadRequestException("Secrets must be strings");

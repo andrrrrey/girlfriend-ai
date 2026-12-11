@@ -869,6 +869,7 @@ export const en = {
   "pay.method": "Payment method",
   "pay.methodUpgate": "Bank card and other methods",
   "pay.methodCoingate": "Cryptocurrency",
+  "pay.methodNowpayments": "Cryptocurrency (300+ coins)",
   "pay.noRenewalCrypto": "Paid once. There is no auto-renewal: renew manually before the period ends.",
   "pay.renewsAuto": "Renews automatically every {days} days until you cancel.",
   "pay.terms": "I confirm that I am 18 or older and agree to the terms of purchase of digital services.",

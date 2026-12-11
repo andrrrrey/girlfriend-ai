@@ -8,7 +8,7 @@
 
 import type { Payment, SiteSubscription } from "@prisma/client";
 
-export const PAYMENT_PROVIDER_IDS = ["coingate", "upgate"] as const;
+export const PAYMENT_PROVIDER_IDS = ["coingate", "upgate", "nowpayments"] as const;
 export type PaymentProviderId = (typeof PAYMENT_PROVIDER_IDS)[number];
 
 /** DI-токен списка адаптеров. */
@@ -80,6 +80,8 @@ export interface PaymentProvider {
   id: PaymentProviderId;
   /** Без этих секретов провайдер считается выключенным. */
   requiredSecrets: readonly string[];
+  /** Необязательные секреты: включают дополнительные функции (например, сверку). */
+  optionalSecrets?: readonly string[];
   createCheckout(input: CheckoutInput): Promise<CheckoutResult>;
   /** Проверяет подлинность; при подделке бросает WebhookRejectedError. */
   parseWebhook(webhook: RawWebhook): Promise<NormalizedEvent[]>;

@@ -1163,7 +1163,7 @@ model TelegramFileCache {
   @@map("telegram_file_cache")
 }
 
-// ─── Платежи сайта (CoinGate, UpGate) ─────────────────────────
+// ─── Платежи сайта (CoinGate, UpGate, NOWPayments) ─────────────────────────
 
 // Каталог: пакет кредитов или Premium. Цены только в валютах с двумя знаками.
 model BillingProduct {

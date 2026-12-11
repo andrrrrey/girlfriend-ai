@@ -3723,7 +3723,7 @@ export async function getUserLimits(): Promise<UserLimitsResponse> {
 
 // ─── Платежи сайта ────────────────────────────────────────────
 
-export type PaymentProviderId = "coingate" | "upgate";
+export type PaymentProviderId = "coingate" | "upgate" | "nowpayments";
 export type PaymentStatus =
   | "created"
   | "pending"
@@ -3810,6 +3810,8 @@ export interface AdminPaymentProvider {
   secretsUnreadable: boolean;
   secrets: Record<string, { configured: boolean; hint: string }>;
   requiredSecrets: string[];
+  /** Необязательные ключи: без них провайдер работает, но без дополнительных функций */
+  optionalSecrets?: string[];
   webhookUrl: string;
   /** Провайдер реально принимает оплату: включён и все ключи читаются */
   available: boolean;
