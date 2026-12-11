@@ -30,8 +30,13 @@ interface Props {
   mode?: "photo" | "video";
 }
 
-const toggle = (arr: string[], val: string): string[] =>
-  arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
+/** Одиночный выбор: одно выражение лица и одна поза/действие (несколько одновременно не бывает). */
+const pickOne = (arr: string[], val: string): string[] => (arr.includes(val) ? [] : [val]);
+
+/** Оставляет не больше одного выражения и одной позы (старые сохранённые выборы могли быть множественными). */
+export function singlePose(sel: PoseSelections): PoseSelections {
+  return { facialExpressions: sel.facialExpressions.slice(0, 1), poses: sel.poses.slice(0, 1) };
+}
 
 /** Категория видео-действий в секции Pose: в фото не показывается, в видео — только она. */
 export const ACTION_CATEGORY_NAME = "Действия";
@@ -57,13 +62,13 @@ export default function PoseModal({ open, onClose, selections, onSave, options, 
   const isAction = posesOnly || mode === "video";
   const { t, lang } = useT();
   const [draft, setDraft] = useState<PoseSelections>({
-    facialExpressions: [...selections.facialExpressions],
-    poses: [...selections.poses],
+    facialExpressions: selections.facialExpressions.slice(0, 1),
+    poses: selections.poses.slice(0, 1),
   });
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
-    setDraft({ facialExpressions: [...selections.facialExpressions], poses: [...selections.poses] });
+    setDraft(singlePose(selections));
   }, [selections]);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -159,7 +164,7 @@ export default function PoseModal({ open, onClose, selections, onSave, options, 
                   {cat.options.map((opt) => {
                     const selected = draft.facialExpressions.includes(opt.name);
                     return (
-                      <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, facialExpressions: toggle(draft.facialExpressions, opt.name) })}>
+                      <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, facialExpressions: pickOne(draft.facialExpressions, opt.name) })}>
                         {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>
@@ -182,7 +187,7 @@ export default function PoseModal({ open, onClose, selections, onSave, options, 
                   {cat.options.map((opt) => {
                     const selected = draft.poses.includes(opt.name);
                     return (
-                      <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, poses: toggle(draft.poses, opt.name) })}>
+                      <button key={opt.id} style={{ ...s.imgCard, ...(selected ? s.imgCardSelected : s.imgCardUnselected) }} onClick={() => setDraft({ ...draft, poses: pickOne(draft.poses, opt.name) })}>
                         {optionThumb(opt, imageStyle) && <img src={optionThumb(opt, imageStyle) || ""} alt={opt.name} style={s.imgCardImg} loading="lazy" decoding="async" />}
                         {selected && <SelectedOverlay />}
                         <span style={s.imgCardLabel}>{optionLabel(opt, lang)}</span>

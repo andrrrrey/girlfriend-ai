@@ -33,7 +33,7 @@ import {
 import type { CharacterOption, AppearanceOptionsResponse, PoseOptionsResponse, SceneOptionsResponse, CameraOptionsResponse, Character } from "../../lib/api";
 import { DEFAULT_CHARACTER_SELECTIONS, type CharacterSelections, EYE_COLORS, EYE_FEATURES, FACE_FEATURES, HAIR_LENGTHS, HAIR_COLORS, HEIGHTS, BREAST_SIZES, BUTT_SIZES } from "../components/CharacterModal";
 import { DEFAULT_APPEARANCE_SELECTIONS, type AppearanceSelections } from "../components/AppearanceModal";
-import { DEFAULT_POSE_SELECTIONS, type PoseSelections, poseCategoriesFor } from "../components/PoseModal";
+import { DEFAULT_POSE_SELECTIONS, type PoseSelections, poseCategoriesFor, singlePose } from "../components/PoseModal";
 import { DEFAULT_SCENE_SELECTIONS, type SceneSelections } from "../components/SceneModal";
 import { DEFAULT_CAMERA_SELECTIONS, type CameraSelections } from "../components/CameraModal";
 import { DEFAULT_PROMPT_DETAILS_SELECTIONS, type PromptDetailsSelections } from "../components/PromptDetailsModal";
@@ -1309,7 +1309,7 @@ function GenerationPageInner() {
       outfitDetails: appearanceSelections.outfitDetails,
       condition: appearanceSelections.condition,
     },
-    pose: { facialExpressions: poseSelections.facialExpressions, poses: poseSelections.poses },
+    pose: singlePose(poseSelections),
     scene: {
       locations: sceneSelections.locations,
       timeOfDay: sceneSelections.timeOfDay,
@@ -1365,8 +1365,8 @@ function GenerationPageInner() {
     const allExpressions = poseOptions.FACIAL_EXPRESSION.flatMap((c) => c.options);
     const allPoses = poseCategoriesFor(poseOptions.POSE, activeTab === "video" ? "video" : "photo").flatMap((c) => c.options);
     setPoseSelections({
-      facialExpressions: allExpressions.length ? pickN(allExpressions, 1, 2).map((o) => o.name) : [],
-      poses: allPoses.length ? pickN(allPoses, 1, 2).map((o) => o.name) : [],
+      facialExpressions: allExpressions.length ? pickN(allExpressions, 1, 1).map((o) => o.name) : [],
+      poses: allPoses.length ? pickN(allPoses, 1, 1).map((o) => o.name) : [],
     });
 
     const allOutfits = appearanceOptions.OUTFITS.flatMap((c) => c.options);
@@ -2321,7 +2321,7 @@ function GenerationPageInner() {
         open={poseOpen}
         onClose={() => setPoseOpen(false)}
         selections={poseSelections}
-        onSave={(s) => setPoseSelections(s)}
+        onSave={(s) => setPoseSelections(singlePose(s))}
         options={poseOptions}
         posesOnly={isImg2Vid}
         mode={activeTab === "video" ? "video" : "photo"}
