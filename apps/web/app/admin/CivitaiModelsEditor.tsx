@@ -26,6 +26,8 @@ export interface CivitaiModelConfig {
   /** Тип расписания Civitai ("" авто | karras | exponential | simple | discrete | ays). */
   scheduler: string;
   clipSkip: number;
+  /** Временно отключён: не выбирается для новых персонажей, закреплённые за ним продолжают работать. */
+  disabled?: boolean;
 }
 
 /** Допустимые сэмплеры Civitai — зеркало CIVITAI_SAMPLERS в apps/ai/apps/api. */
@@ -171,19 +173,30 @@ const cellInput: React.CSSProperties = { background: "#0f0f0f", border: "1px sol
 interface Props {
   settings: Record<string, string>;
   setSettings: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  /** Сохранение настроек страницы (та же логика, что у общей кнопки). */
+  onSave?: () => void | Promise<void>;
+  saving?: boolean;
+  saved?: boolean;
+  saveError?: string;
 }
+
+const smallBtn: React.CSSProperties = { background: "transparent", border: "1px solid #313131", color: "#cfcfcf", borderRadius: 6, padding: "6px 8px", cursor: "pointer", fontSize: 12, lineHeight: 1 };
 
 /**
  * Редактор пулов чекпоинтов Civitai (AIR) по стилям. Пишет JSON в
- * settings["CIVITAI_MODELS"]; сохранение — общей кнопкой страницы настроек.
+ * settings["CIVITAI_MODELS"]; сохранение — кнопкой «Сохранить» в редакторе
+ * (onSave) или общей кнопкой страницы настроек. Порядок в пуле = порядок в JSON.
  */
-export function CivitaiModelsEditor({ settings, setSettings }: Props) {
+export function CivitaiModelsEditor({ settings, setSettings, onSave, saving, saved, saveError }: Props) {
   const models = useMemo(() => parseModels(settings["CIVITAI_MODELS"]), [settings]);
   const [styleOptions, setStyleOptions] = useState<CharacterOption[]>([]);
   // Поле «вставить ссылку Civitai» и его состояние — по каждому стилю.
   const [linkBy, setLinkBy] = useState<Record<string, string>>({});
   const [busyBy, setBusyBy] = useState<Record<string, boolean>>({});
   const [errBy, setErrBy] = useState<Record<string, string>>({});
+  // Перетаскивание строки внутри пула: откуда тянем и над какой строкой курсор.
+  const [drag, setDrag] = useState<{ style: string; idx: number } | null>(null);
+  const [dragOver, setDragOver] = useState<{ style: string; idx: number } | null>(null);
   // Состояние кнопки «подтянуть рекомендованные» по строке (ключ `${style}:${idx}`).
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
 
@@ -214,6 +227,15 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
   const removeItem = (style: string, idx: number) => {
     const next = JSON.parse(JSON.stringify(models)) as Record<string, CivitaiModelConfig[]>;
     next[style].splice(idx, 1);
+    commit(next);
+  };
+  /** Перемещает чекпоинт внутри пула стиля с позиции from на позицию to. */
+  const moveItem = (style: string, from: number, to: number) => {
+    const pool = models[style];
+    if (!pool || from === to || to < 0 || to >= pool.length) return;
+    const next = JSON.parse(JSON.stringify(models)) as Record<string, CivitaiModelConfig[]>;
+    const [item] = next[style].splice(from, 1);
+    next[style].splice(to, 0, item);
     commit(next);
   };
   const addItem = (style: string, preset?: Partial<CivitaiModelConfig>) => {
@@ -319,7 +341,13 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
         <div key={style} style={{ marginBottom: 20, border: "1px solid #222", borderRadius: 8, padding: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
             <h3 style={{ color: "#fff", fontSize: 14, margin: 0 }}>{style}</h3>
-            <span style={{ color: "#848484", fontSize: 12 }}>{models[style].length} чекпоинт(ов)</span>
+            <span style={{ color: "#848484", fontSize: 12 }}>
+              {models[style].length} чекпоинт(ов)
+              {models[style].some((m) => m.disabled) ? ` · отключено: ${models[style].filter((m) => m.disabled).length}` : ""}
+            </span>
+            {models[style].length > 0 && models[style].every((m) => m.disabled) ? (
+              <span style={{ color: "#e36466", fontSize: 12 }}>· все отключены — новые персонажи этого стиля не смогут сгенерироваться</span>
+            ) : null}
             {stylesByPool[style]?.length ? (
               <span style={{ color: "#6f7496", fontSize: 12 }}>· STYLE-опции: {stylesByPool[style].join(", ")}</span>
             ) : null}
@@ -328,6 +356,7 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
           {/* Заголовки колонок */}
           {models[style].length > 0 && (
             <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 4, color: "#6f7496", fontSize: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>
+              <span style={{ width: 74 }} title="Порядок: перетащите за ⋮⋮ или используйте стрелки">порядок</span>
               <span style={{ flex: 1, minWidth: 320 }}>AIR (идентификатор чекпоинта)</span>
               <span style={{ width: 72 }} title="Базовая архитектура SD">база</span>
               <span style={{ width: 60 }} title="Ширина изображения, px">ширина</span>
@@ -339,6 +368,7 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
               <span style={{ width: 52 }} title="Clip skip">clip</span>
               <span style={{ width: 64 }} title="Работает ли негативный промпт у этого чекпоинта (по базе и CFG)">негатив</span>
               <span style={{ width: 34 }} title="Подтянуть рекомендованные автором параметры">рек.</span>
+              <span style={{ width: 64 }} title="Отключённый чекпоинт не выбирается для новых персонажей; уже закреплённые за ним персонажи продолжают работать">вкл.</span>
               <span style={{ width: 34 }} />
             </div>
           )}
@@ -346,7 +376,37 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
           {models[style].map((m, idx) => {
             const invalid = !!m.air && !AIR_RE.test(m.air);
             return (
-              <div key={idx} style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 6, flexWrap: "wrap" }}>
+              <div
+                key={idx}
+                onDragOver={(e) => {
+                  if (!drag || drag.style !== style) return;
+                  e.preventDefault();
+                  if (dragOver?.style !== style || dragOver.idx !== idx) setDragOver({ style, idx });
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (drag && drag.style === style) moveItem(style, drag.idx, idx);
+                  setDrag(null);
+                  setDragOver(null);
+                }}
+                style={{
+                  display: "flex", gap: 6, alignItems: "center", marginBottom: 6, flexWrap: "wrap",
+                  opacity: m.disabled ? 0.45 : drag?.style === style && drag.idx === idx ? 0.5 : 1,
+                  borderTop: dragOver?.style === style && dragOver.idx === idx && drag && drag.idx > idx ? "2px solid #f95bad" : "2px solid transparent",
+                  borderBottom: dragOver?.style === style && dragOver.idx === idx && drag && drag.idx < idx ? "2px solid #f95bad" : "2px solid transparent",
+                }}
+              >
+                <span
+                  draggable
+                  onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDrag({ style, idx }); }}
+                  onDragEnd={() => { setDrag(null); setDragOver(null); }}
+                  title="Перетащите, чтобы изменить порядок"
+                  style={{ ...smallBtn, cursor: "grab", color: "#848484", userSelect: "none" }}
+                >
+                  ⋮⋮
+                </span>
+                <button style={{ ...smallBtn, opacity: idx === 0 ? 0.3 : 1 }} disabled={idx === 0} title="Выше" onClick={() => moveItem(style, idx, idx - 1)}>↑</button>
+                <button style={{ ...smallBtn, opacity: idx === models[style].length - 1 ? 0.3 : 1 }} disabled={idx === models[style].length - 1} title="Ниже" onClick={() => moveItem(style, idx, idx + 1)}>↓</button>
                 <input
                   style={{ ...cellInput, flex: 1, minWidth: 320, borderColor: invalid ? "#e36466" : "#313131" }}
                   placeholder="urn:air:sdxl:checkpoint:civitai:..."
@@ -397,6 +457,17 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
                   {refreshing[`${style}:${idx}`] ? "…" : "↻"}
                 </button>
                 <button
+                  onClick={() => updateItem(style, idx, { disabled: !m.disabled })}
+                  title={m.disabled ? "Отключён: не выбирается для новых персонажей. Нажмите, чтобы включить" : "Включён. Нажмите, чтобы временно отключить"}
+                  style={{
+                    width: 64, background: "transparent", borderRadius: 6, padding: "6px 0", cursor: "pointer", fontSize: 11,
+                    border: `1px solid ${m.disabled ? "#4a4a4a" : "#2f5a3a"}`,
+                    color: m.disabled ? "#9a9a9a" : "#4caf7d",
+                  }}
+                >
+                  {m.disabled ? "выкл" : "вкл"}
+                </button>
+                <button
                   onClick={() => removeItem(style, idx)}
                   style={{ background: "transparent", border: "1px solid #4a2222", color: "#e36466", borderRadius: 6, padding: "6px 10px", cursor: "pointer", fontSize: 12 }}
                 >
@@ -433,12 +504,25 @@ export function CivitaiModelsEditor({ settings, setSettings }: Props) {
         </div>
       ))}
 
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      {onSave && (
+        <button
+          onClick={() => void onSave()}
+          disabled={!!saving}
+          style={{ background: "#f95bad", border: "none", color: "#fff", borderRadius: 6, padding: "7px 16px", cursor: "pointer", fontSize: 12, fontWeight: 700, opacity: saving ? 0.6 : 1 }}
+        >
+          {saving ? "Сохранение…" : "Сохранить"}
+        </button>
+      )}
+      {saved && <span style={{ color: "#4caf7d", fontSize: 12 }}>Сохранено</span>}
+      {saveError && <span style={{ color: "#e36466", fontSize: 12 }}>{saveError}</span>}
       <button
         onClick={resetToDefaults}
         style={{ background: "transparent", border: "1px solid #313131", color: "#848484", borderRadius: 6, padding: "6px 12px", cursor: "pointer", fontSize: 12 }}
       >
         Сбросить к дефолтам
       </button>
+      </div>
     </div>
   );
 }

@@ -294,7 +294,7 @@ export default function AdminSettingsPage() {
 
         <ChatDiagnosticsPanel />
 
-        <CivitaiModelsEditor settings={settings} setSettings={setSettings} />
+        <CivitaiModelsEditor settings={settings} setSettings={setSettings} onSave={handleSave} saving={saving} saved={saved} saveError={error} />
 
         <CivitaiLab />
 

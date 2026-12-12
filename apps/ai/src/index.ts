@@ -1633,6 +1633,17 @@ interface CivitaiModelConfig {
    */
   scheduler: string;
   clipSkip: number;
+  /**
+   * Временно отключён админом: не участвует в случайном выборе из пула
+   * (activeCivitaiPool), но его параметры остаются доступны по AIR —
+   * персонажи, к которым он уже закреплён, генерируются как раньше.
+   */
+  disabled?: boolean;
+}
+
+/** Чекпоинты пула, доступные для случайного выбора (без отключённых админом). */
+function activeCivitaiPool(pool: CivitaiModelConfig[] | undefined): CivitaiModelConfig[] {
+  return (pool ?? []).filter((m) => !m.disabled);
 }
 
 /** Допустимые сэмплеры Civitai (имена A1111). Пустая строка = дефолт Civitai. */
@@ -2047,8 +2058,8 @@ function buildCivitaiImageRequest(params: CivitaiImageRequestParams): {
   const model = modelAir
     ? civitaiConfigForAir(modelAir, models)
     : (() => {
-        const pool = models[generationStyle];
-        if (!pool?.length) throw new Error(`No Civitai models configured for style: ${generationStyle}`);
+        const pool = activeCivitaiPool(models[generationStyle]);
+        if (!pool.length) throw new Error(`No Civitai models configured for style: ${generationStyle}`);
         return pool[Math.floor(Math.random() * pool.length)];
       })();
   const { width: w, height: h } = params.dims ?? sdDimsForAspect(model.base, aspectRatio, { width: model.width, height: model.height });
@@ -2331,7 +2342,7 @@ async function generateImageCivitaiResilient(
   params: Parameters<typeof generateImageCivitai>[0],
   opts: { allowFallback: boolean },
 ): ReturnType<typeof generateImageCivitai> {
-  const pool = params.models[params.generationStyle] ?? [];
+  const pool = activeCivitaiPool(params.models[params.generationStyle]);
   const shuffled = [...pool].sort(() => Math.random() - 0.5).map((m) => m.air);
   const primary = params.modelAir ?? shuffled[0];
   // Нет ни закреплённого AIR, ни пула — пусть generateImageCivitai сам выдаст понятную ошибку.
@@ -3416,7 +3427,10 @@ app.post<{ Body: ImageGenerateBody }>("/ai/image/generate", async (req, reply) =
     const comfyCfg = ipAdapterImageUrl && settings.COMFY_ENABLED === "true"
       ? (civitaiModelAir
           ? civitaiConfigForAir(civitaiModelAir, comfyModels)
-          : comfyModels[generationStyle]?.[Math.floor(Math.random() * (comfyModels[generationStyle]?.length || 1))])
+          : (() => {
+              const pool = activeCivitaiPool(comfyModels[generationStyle]);
+              return pool[Math.floor(Math.random() * pool.length)];
+            })())
       : undefined;
     if (ipAdapterImageUrl && comfyCfg && isSdBase(comfyCfg.base)) {
       try {
