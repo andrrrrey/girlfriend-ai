@@ -6,6 +6,9 @@
  * `_`/`-` → пробел. Значение — [de, fr].
  */
 export const DE_FR_PHRASE: Record<string, readonly [string, string]> = {
+  // Метки персонажей (теги)
+  bold: ["Frech", "Audacieuse"], puzzles: ["Rätsel", "Énigmes"], daredevil: ["Draufgängerin", "Casse-cou"],
+  romantic: ["Romantisch", "Romantique"], shy: ["Schüchtern", "Timide"], girlfriend: ["Freundin", "Petite amie"],
   // Цвета глаз / волос
   blue: ["Blau", "Bleu"], brown: ["Braun", "Marron"], green: ["Grün", "Vert"], gray: ["Grau", "Gris"],
   grey: ["Grau", "Gris"], violet: ["Violett", "Violet"], red: ["Rot", "Roux"], black: ["Schwarz", "Noir"],

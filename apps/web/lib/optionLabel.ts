@@ -140,6 +140,9 @@ const RU_PHRASE: Record<string, string> = {
   "party girl": "Тусовщица", workaholic: "Трудоголик", adventurer: "Искательница приключений",
   minimalist: "Минималист", luxurious: "Роскошный", bohemian: "Богемный",
   "health conscious": "ЗОЖ", "night owl": "Сова",
+  // Метки персонажей (теги)
+  bold: "Дерзкая", puzzles: "Загадки", daredevil: "Азартная", romantic: "Романтичная",
+  shy: "Стеснительная", girlfriend: "Девушка",
   // Стили графики
   realistic: "Реалистичный", "semi real": "Полуреализм", anime: "Аниме", "2d": "2D",
   // Работа (Кем работает)
