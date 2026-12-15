@@ -221,8 +221,12 @@ export async function seedStoryCharacters(client: Client, opts: StoryCharactersO
   for (const c of [LEILA, MIA]) {
     const cdir = path.join(dir, c.key);
     const prefix = `characters/story/${c.key}`;
-    const avatarUrl = await upload(`${prefix}/avatar.jpg`, path.join(cdir, "avatar.jpg"));
-    const hash = createHash("sha1").update(JSON.stringify([c.name, c.systemPrompt, c.personality, c.tags, c.voiceId])).digest("hex");
+    // Аватар — как у остальных персонажей: путь через media-прокси, а не прямой S3/CDN URL
+    // (публичный S3-адрес из браузера может быть недоступен).
+    const avatarKey = `${prefix}/avatar.jpg`;
+    await upload(avatarKey, path.join(cdir, "avatar.jpg"));
+    const avatarUrl = `/api-proxy/media/stream?key=${encodeURIComponent(avatarKey)}`;
+    const hash = createHash("sha1").update(JSON.stringify([c.name, c.systemPrompt, c.personality, c.tags, c.voiceId, avatarUrl])).digest("hex");
 
     // slug — свободный (при создании); у существующего персонажа slug и SEO сохраняются.
     let slug = c.slug;
