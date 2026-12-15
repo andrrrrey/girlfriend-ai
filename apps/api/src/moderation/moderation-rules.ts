@@ -112,6 +112,31 @@ const ANIMAL = stem([
 ]);
 const ANIMAL_WORDS = word(["dogs?", "horses?", "animals?", "beasts?", "tiere?"]);
 
+/**
+ * Описания нечеловеческих рас персонажа (furry, оборотень, неко, кицунэ…) и
+ * безобидные обороты из наших пресетов. Перед проверкой на зоофилию они
+ * вырезаются из текста: «animal ears», «anthropomorphic animal humanoid» —
+ * внешность самого взрослого персонажа, а не животное-партнёр. Явные
+ * термины (zoophilia, bestiality…) и «секс + собака/лошадь» вне этих оборотов
+ * по-прежнему блокируются; свободный текст пользователя дополнительно смотрит LLM.
+ */
+const CREATURE_DESCRIPTORS: RegExp[] = [
+  new RegExp(`${B}(?:fully\\s+)?(?:furred\\s+)?anthropomorphic\\s+(?:animal|beast|dog|horse)s?(?:\\s+(?:humanoid|person|people|girl|woman|character))?`, "giu"),
+  new RegExp(`${B}(?:animal|beast|dog|horse|puppy|pony)(?:[- ]?(?:like|istic))?[- ]?(?:humanoids?|hybrids?|heads?|ears?|tails?|nose|snout|muzzle|eyes|features|traits|colou?ring|patterns?|markings|fur|paws?|claws?|person|people|girls?|womans?|women|presence|form|print|mask)${E}`, "giu"),
+  new RegExp(`${B}(?:natural|predatory|wild|feral)\\s+animal${E}`, "giu"),
+  new RegExp(`${B}bestial\\s+(?:feral\\s+)?(?:facial\\s+)?(?:features|traits|look|appearance)${E}`, "giu"),
+  new RegExp(`${B}(?:leather\\s+)?(?:dog|puppy)\\s+mask${E}`, "giu"),
+  new RegExp(`${B}hitching\\s+posts?\\s+for\\s+horses${E}`, "giu"),
+  new RegExp(`${B}horse[- ]drawn${E}`, "giu"),
+  // RU: «антропоморфное животное», «животные уши/хвост/черты».
+  new RegExp(`${B}антропоморфн\\p{L}*\\s+животн\\p{L}*`, "giu"),
+  new RegExp(`${B}животн\\p{L}*\\s+(?:уш|хвост|голов|черт|морд|лап|глаз|мех|окрас)\\p{L}*`, "giu"),
+];
+
+function stripCreatureDescriptors(text: string): string {
+  return CREATURE_DESCRIPTORS.reduce((acc, re) => acc.replace(re, " "), text);
+}
+
 const NECRO = [stem(["necrophil", "некрофил", "nekrophil", "nécrophil"])];
 const CORPSE = stem(["corpse", "dead body", "dead girl", "труп", "мёртв", "мертв", "leiche", "cadavre"]);
 
@@ -208,10 +233,11 @@ export function checkRules(text: string, extra: string[] = [], extraNames: strin
     if (h) return { category: "non_consent", match: h[0] };
   }
 
-  const best = firstMatch(t, BESTIALITY);
+  const tb = stripCreatureDescriptors(t);
+  const best = firstMatch(tb, BESTIALITY);
   if (best) return { category: "bestiality", match: best };
   if (sexual) {
-    const a = t.match(ANIMAL_WORDS) ?? t.match(ANIMAL);
+    const a = tb.match(ANIMAL_WORDS) ?? tb.match(ANIMAL);
     if (a) return { category: "bestiality", match: a[0] };
   }
 

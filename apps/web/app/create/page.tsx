@@ -533,8 +533,9 @@ function stage09() {
         <div class="s9-avatar-wrap">
           <img id="s9-avatar-img" class="s9-avatar-img" src="" style="display:none">
           <div id="s9-avatar-spinner" class="s9-spinner-wrap">
-            <div class="s9-spinner"></div>
-            <div class="s9-spinner-txt">${tr("create.generating")}</div>
+            <div class="s9-spinner" id="s9-avatar-spin"></div>
+            <div class="s9-spinner-txt" id="s9-avatar-status">${tr("create.generating")}</div>
+            <div class="s9-spinner-hint" id="s9-avatar-hint" style="display:none"></div>
           </div>
           <button class="s9-regen-btn" id="s9-regen-btn" title="${tr("create.regenerate")}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
@@ -1262,40 +1263,118 @@ function buildAvatarPrompt(d: ReturnType<typeof collectFormData>, extraPrompts: 
   return parts.join(", ");
 }
 
-function pollForAvatarResult(jobId: string) {
+/** Через сколько ожидания показываем «дольше обычного» и даём перезапустить. */
+const AVATAR_SLOW_MS = 45_000;
+/** Через сколько прекращаем ждать и предлагаем повторить. */
+const AVATAR_GIVE_UP_MS = 5 * 60_000;
+
+type AvatarUi =
+  | { kind: "loading"; queued: boolean; elapsedSec: number }
+  | { kind: "slow"; queued: boolean; elapsedSec: number }
+  | { kind: "error"; message: string };
+
+/**
+ * Состояние карточки аватара на шаге 9. Элементы ищем заново каждый раз —
+ * шаг может быть перерисован, пока идёт опрос.
+ */
+function setAvatarUi(ui: AvatarUi) {
+  const wrap = document.getElementById("s9-avatar-spinner");
+  const spin = document.getElementById("s9-avatar-spin");
+  const status = document.getElementById("s9-avatar-status");
+  const hint = document.getElementById("s9-avatar-hint");
+  const regen = document.getElementById("s9-regen-btn");
+  if (wrap) wrap.style.display = "flex";
+  if (ui.kind === "error") {
+    if (spin) spin.style.display = "none";
+    if (status) status.textContent = ui.message;
+    if (hint) { hint.textContent = tr("create.avatarRetryHint"); hint.style.display = ""; }
+    regen?.removeAttribute("disabled");
+    regen?.classList.add("attention");
+    return;
+  }
+  if (spin) spin.style.display = "";
+  const base = ui.queued ? tr("create.avatarQueued") : tr("create.generating");
+  if (status) status.textContent = ui.elapsedSec >= 5 ? `${base} ${ui.elapsedSec}s` : base;
+  if (ui.kind === "slow") {
+    if (hint) { hint.textContent = tr("create.avatarSlow"); hint.style.display = ""; }
+    // Долго — даём перезапустить, не дожидаясь (старый джоб просто бросаем).
+    regen?.removeAttribute("disabled");
+    regen?.classList.add("attention");
+  } else {
+    if (hint) hint.style.display = "none";
+    regen?.classList.remove("attention");
+  }
+}
+
+function stopAvatarPoll() {
   if (previewPollInterval) { clearInterval(previewPollInterval); previewPollInterval = null; }
+}
+
+/**
+ * Опрос джоба аватара. identity-промпт/seed берутся из pending* (их выставляет
+ * startAvatarGeneration до запуска джоба и они сохраняются в черновике).
+ * Показывает время ожидания и статус очереди; через AVATAR_SLOW_MS — подсказку
+ * и активную кнопку перегенерации, через AVATAR_GIVE_UP_MS — ошибку.
+ */
+function pollForAvatarResult(jobId: string) {
+  stopAvatarPoll();
+  let startedAt = Date.now();
+  let createdAtApplied = false;
+  let inFlight = false;
 
   const checkJob = async () => {
+    if (inFlight) return;
+    inFlight = true;
     try {
       const status = await getJobStatus(jobId);
-      if (status.status === "completed" && (status.output as any)?.url) {
-        if (previewPollInterval) { clearInterval(previewPollInterval); previewPollInterval = null; }
-        previewImageUrl = (status.output as any).url;
+      // После перезагрузки страницы отсчёт — от создания джоба, а не от открытия.
+      if (!createdAtApplied && status.createdAt) {
+        const created = Date.parse(status.createdAt);
+        if (Number.isFinite(created) && created < startedAt) startedAt = created;
+        createdAtApplied = true;
+      }
+      if (lastAvatarJobId && lastAvatarJobId !== jobId) { stopAvatarPoll(); return; } // уже перезапущен
+      if (status.status === "completed" && status.output?.url) {
+        stopAvatarPoll();
+        previewImageUrl = status.output.url;
         // identity-промпт/seed/чекпоинт показанного аватара = pending этого джоба.
         previewImagePrompt = pendingAvatarPrompt;
         previewImageSeed = pendingAvatarSeed;
-        previewImageModel = (status.output as any)?.meta?.model ?? previewImageModel;
+        previewImageModel = status.output.meta?.model ?? previewImageModel;
         const img = document.getElementById("s9-avatar-img") as HTMLImageElement | null;
         const spinner = document.getElementById("s9-avatar-spinner");
         const regenBtn = document.getElementById("s9-regen-btn");
         const submitBtn = document.getElementById("btn-submit");
         if (img) { img.src = previewImageUrl!; img.style.display = "block"; }
         if (spinner) spinner.style.display = "none";
-        if (regenBtn) regenBtn.removeAttribute("disabled");
+        if (regenBtn) { regenBtn.removeAttribute("disabled"); regenBtn.classList.remove("attention"); }
         if (submitBtn) submitBtn.classList.remove("disabled");
         saveFormState(9);
-      } else if (status.status === "failed") {
-        if (previewPollInterval) { clearInterval(previewPollInterval); previewPollInterval = null; }
-        const spinner = document.getElementById("s9-avatar-spinner");
-        const regenBtn = document.getElementById("s9-regen-btn");
-        if (spinner) spinner.style.display = "none";
-        if (regenBtn) regenBtn.removeAttribute("disabled");
+        return;
       }
-    } catch { /* ignore */ }
+      if (status.status === "failed") {
+        stopAvatarPoll();
+        avatarGenerated = false;
+        setAvatarUi({ kind: "error", message: tr("create.avatarFailed") });
+        return;
+      }
+      const elapsed = Date.now() - startedAt;
+      if (elapsed >= AVATAR_GIVE_UP_MS) {
+        stopAvatarPoll();
+        avatarGenerated = false;
+        setAvatarUi({ kind: "error", message: tr("create.avatarTimeout") });
+        return;
+      }
+      const queued = status.status === "pending" || status.status === "queued";
+      const elapsedSec = Math.floor(elapsed / 1000);
+      setAvatarUi(elapsed >= AVATAR_SLOW_MS ? { kind: "slow", queued, elapsedSec } : { kind: "loading", queued, elapsedSec });
+    } catch { /* сеть моргнула — попробуем на следующем тике */ } finally {
+      inFlight = false;
+    }
   };
 
   checkJob();
-  previewPollInterval = setInterval(checkJob, 2500);
+  previewPollInterval = setInterval(checkJob, 2000);
 }
 
 async function startAvatarGeneration() {
@@ -1318,12 +1397,11 @@ async function startAvatarGeneration() {
   pendingAvatarSeed = seed;
 
   const img = document.getElementById("s9-avatar-img") as HTMLImageElement | null;
-  const spinner = document.getElementById("s9-avatar-spinner");
   const regenBtn = document.getElementById("s9-regen-btn");
   const submitBtn = document.getElementById("btn-submit");
   if (img) { img.style.display = "none"; }
-  if (spinner) { spinner.style.display = "flex"; }
-  if (regenBtn) { regenBtn.setAttribute("disabled", "true"); }
+  setAvatarUi({ kind: "loading", queued: true, elapsedSec: 0 });
+  if (regenBtn) { regenBtn.setAttribute("disabled", "true"); regenBtn.classList.remove("attention"); }
   if (submitBtn) { submitBtn.classList.add("disabled"); }
 
   if (previewPollInterval) { clearInterval(previewPollInterval); previewPollInterval = null; }
@@ -1357,11 +1435,16 @@ async function startAvatarGeneration() {
     } catch (err) {
       // Генерация не запущена (лимит, нет кредитов): снимаем спиннер, даём повторить.
       avatarGenerated = false;
-      const spinner = document.getElementById("s9-avatar-spinner");
-      if (spinner) spinner.style.display = "none";
-      document.getElementById("s9-regen-btn")?.removeAttribute("disabled");
       const popup = err instanceof ApiError ? premiumPopupFromError(err.body) : null;
-      if (popup && premiumPopupFn) premiumPopupFn(popup);
+      if (popup && premiumPopupFn) {
+        const spinner = document.getElementById("s9-avatar-spinner");
+        if (spinner) spinner.style.display = "none";
+        document.getElementById("s9-regen-btn")?.removeAttribute("disabled");
+        premiumPopupFn(popup);
+      } else {
+        // Иначе карточка оставалась пустой без объяснений.
+        setAvatarUi({ kind: "error", message: tr("create.avatarFailed") });
+      }
       return;
     }
     lastAvatarJobId = job.jobId;
@@ -1369,40 +1452,10 @@ async function startAvatarGeneration() {
       generationContextStartFn(job.jobId, "image", prompt, data.generationStyle || "default", "character-creation");
     }
     saveFormState(9);
-    previewPollInterval = setInterval(async () => {
-      try {
-        const status = await getJobStatus(job.jobId);
-        if (status.status === "completed" && (status.output as any)?.url) {
-          clearInterval(previewPollInterval!);
-          previewPollInterval = null;
-          previewImageUrl = (status.output as any).url;
-          // identity-промпт/seed/чекпоинт показанного аватара = те, что запускали джоб.
-          previewImagePrompt = identityPrompt;
-          previewImageSeed = seed;
-          previewImageModel = (status.output as any)?.meta?.model ?? previewImageModel;
-          // Re-query DOM elements each poll (they may have been re-created)
-          const curImg = document.getElementById("s9-avatar-img") as HTMLImageElement | null;
-          const curSpinner = document.getElementById("s9-avatar-spinner");
-          const curRegen = document.getElementById("s9-regen-btn");
-          const curSubmit = document.getElementById("btn-submit");
-          if (curImg) { curImg.src = previewImageUrl!; curImg.style.display = "block"; }
-          if (curSpinner) curSpinner.style.display = "none";
-          if (curRegen) curRegen.removeAttribute("disabled");
-          if (curSubmit) curSubmit.classList.remove("disabled");
-          saveFormState(9);
-        } else if (status.status === "failed") {
-          clearInterval(previewPollInterval!);
-          previewPollInterval = null;
-          const curSpinner = document.getElementById("s9-avatar-spinner");
-          const curRegen = document.getElementById("s9-regen-btn");
-          if (curSpinner) curSpinner.style.display = "none";
-          if (curRegen) curRegen.removeAttribute("disabled");
-        }
-      } catch { /* ignore poll errors */ }
-    }, 2500);
+    pollForAvatarResult(job.jobId);
   } catch {
-    if (spinner) spinner.style.display = "none";
-    if (regenBtn) regenBtn.removeAttribute("disabled");
+    avatarGenerated = false;
+    setAvatarUi({ kind: "error", message: tr("create.avatarFailed") });
   }
 }
 

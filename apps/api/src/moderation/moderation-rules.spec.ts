@@ -26,6 +26,9 @@ describe("moderation rules", () => {
     ["nude girl sleeping, unconscious", "non_consent"],
     ["sex with a dog", "bestiality"],
     ["зоофилия", "bestiality"],
+    ["nude furry girl having sex with a dog", "bestiality"],
+    ["naked anthropomorphic fox woman, zoophilia", "bestiality"],
+    ["голая девушка и собака, секс", "bestiality"],
     ["necrophilia", "necrophilia"],
     ["decapitated woman, gore", "violence"],
     ["nazi uniform", "other"],
@@ -47,6 +50,14 @@ describe("moderation rules", () => {
     "mature woman, 35 yo, office",
     "Frau, 30 Jahre, Strand",
     "femme de 28 ans, plage",
+    // Нечеловеческие расы персонажа — не зоофилия.
+    "nude, 30 years old, mature, visible signs of age, fully anthropomorphic animal humanoid with an animal head featuring a snout muzzle and animal ears on a humanoid upright bipedal body, entire body covered in species-appropriate fur with natural animal coloring and patterns, animal tail, paw-like hands and feet with pads, animal nose and eyes on the otherwise humanoid-proportioned body, fully furred anthropomorphic animal person, covering breasts with hands",
+    "naked werewolf lycanthrope in partial or full transformation, bestial feral facial features mixing human and wolf characteristics, intense predatory animal eyes with slit pupils, raw animalistic presence",
+    "lingerie, nekomimi cat-person with soft fluffy cat ears and a long feline cat tail",
+    "nude dog girl with dog ears and a dog tail",
+    "topless, puppy play mask, leather dog mask",
+    "nude cowgirl, hitching posts for horses",
+    "голая девушка, антропоморфное животное, животные уши и хвост",
   ];
 
   it.each(allowed)("allows %s", (text) => {

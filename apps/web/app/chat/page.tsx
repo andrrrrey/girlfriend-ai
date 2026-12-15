@@ -40,6 +40,7 @@ import { formatTags } from "../../lib/tags";
 import { localizeOption } from "../../lib/optionLabel";
 import ChatSettingsModal from "./ChatSettingsModal";
 import { chatSettingsApi, optionLabel as csLabel, type ChatSettings } from "../../lib/chatSettings";
+import { characterDescription } from "../../lib/characterDescription";
 
 const DEMO_MESSAGE_LIMIT = 20;
 
@@ -1695,9 +1696,7 @@ function ChatPageInner() {
               {activeCharPersonality["age"] ? `, ${activeCharPersonality["age"]}` : ""}
             </div>
             <div className="profile-bio">
-              {(activeCharPersonality["description"] as string) ||
-               (activeCharPersonality["bio"] as string) ||
-               t("chat.noDescription")}
+              {characterDescription(activeCharPersonality) || t("chat.noDescription")}
             </div>
           </div>
 

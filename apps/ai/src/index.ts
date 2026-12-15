@@ -22,7 +22,7 @@
 import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
-import { internalAuthHeaders, loadEnv } from "@repo/config";
+import { INTERNAL_TOKEN_HEADER, internalAuthHeaders, loadEnv } from "@repo/config";
 import { createLogger } from "@repo/logger";
 import { getRequestId } from "@repo/logger";
 import type { HealthResponse } from "@repo/types";
@@ -77,6 +77,10 @@ app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024 } });
 app.register(rateLimit, {
   max: 60,
   timeWindow: "1 minute",
+  // Внутренние вызовы (воркер, API) с x-internal-token лимитом не режем: весь
+  // трафик воркера идёт с одного IP, и параллельные задачи упирались бы в 429.
+  allowList: (req) =>
+    !!env.INTERNAL_API_TOKEN && req.headers[INTERNAL_TOKEN_HEADER] === env.INTERNAL_API_TOKEN,
   keyGenerator: (req) => {
     // X-Forwarded-For имеет приоритет — для работы за nginx/reverse proxy
     return (req.headers["x-forwarded-for"] as string) || req.ip;

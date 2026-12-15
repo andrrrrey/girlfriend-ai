@@ -12,6 +12,7 @@ import FilterDropdown from "./components/FilterDropdown";
 import StoriesRail from "./components/StoriesRail";
 import HeroSlider from "./components/HeroSlider";
 import { formatTag } from "../lib/tags";
+import { characterDescription, escapeHtml } from "../lib/characterDescription";
 import { AGE_RANGES, styleFilterValue, useApplyPreferences } from "../lib/preferences";
 import { useT } from "../context/language";
 import { useContentMode } from "../context/contentMode";
@@ -210,11 +211,11 @@ function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { li
       const p = (char.personality as Record<string, unknown> | null) || {};
       const age = p["age"] ? ` ${p["age"]}` : "";
       const label = `${char.name}${age}`;
-      const description = (p["description"] as string) || (p["bio"] as string) || "";
+      const description = characterDescription(p);
       const rawTags = (p["tags"] as string[]) || (p["traits"] as string[]) || char.tags || [];
       const tagsHtml = rawTags.slice(0, 7).map((t) => `<span class="hover-tag">${formatTag(String(t), lang)}</span>`).join("");
       const descHtml = description
-        ? `<p class="hover-description">${description.slice(0, 140)}${description.length > 140 ? "…" : ""}</p>`
+        ? `<p class="hover-description">${escapeHtml(description.slice(0, 140))}${description.length > 140 ? "…" : ""}</p>`
         : `<p class="hover-description" style="color:#969696;">${t("home.noDescYet")}</p>`;
       // До 3 картинок: аватар + последние генерации; листаются движением мыши.
       const slides = (char.previewImages?.length ? char.previewImages : [char.avatarUrl]).filter((u): u is string => !!u).slice(0, 3);

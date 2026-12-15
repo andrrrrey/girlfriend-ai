@@ -166,7 +166,7 @@ async function handleChatJob(job: Job): Promise<void> {
 
   const response = await fetch(`http://${env.AI_HOST}:${env.AI_PORT}/ai/chat/completion`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalAuthHeaders(env) },
     body: JSON.stringify({ messages, characterId }),
   });
 
@@ -234,6 +234,7 @@ async function handleSttJob(job: Job): Promise<void> {
 
   const response = await fetch(`http://${env.AI_HOST}:${env.AI_PORT}/ai/stt`, {
     method: "POST",
+    headers: internalAuthHeaders(env),
     body: formData,
   });
 
@@ -268,7 +269,7 @@ async function handleTtsJob(job: Job): Promise<void> {
 
   const response = await fetch(`http://${env.AI_HOST}:${env.AI_PORT}/ai/tts`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalAuthHeaders(env) },
     body: JSON.stringify({ text, voiceId }),
   });
 
@@ -317,7 +318,7 @@ async function handleImageJob(job: Job): Promise<void> {
 
   const response = await fetch(`http://${env.AI_HOST}:${env.AI_PORT}/ai/image/generate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalAuthHeaders(env) },
     body: JSON.stringify({ prompt, negativePrompt, model, width, height, provider, generationStyle, aspectRatio, initImageUrl, referenceImageUrl, seed, contentMode, denoise, engine, hiresFix }),
   });
 
@@ -364,7 +365,7 @@ async function handleVideoJob(job: Job): Promise<void> {
 
   const response = await fetch(`http://${env.AI_HOST}:${env.AI_PORT}/ai/video/generate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...internalAuthHeaders(env) },
     body: JSON.stringify({ prompt, negativePrompt, model, width, height, provider, aspectRatio, mode, initImageKey, initVideoKey, seed, contentMode }),
   });
 
@@ -435,6 +436,10 @@ const worker = new Worker(
   },
   {
     connection,
+    // Параллельная обработка: задачи — это ожидание HTTP-ответа AI-сервиса, CPU
+    // почти не грузят. При concurrency=1 (дефолт BullMQ) аватар нового персонажа
+    // стоял в очереди за чужими видео/картинками по несколько минут.
+    concurrency: Math.max(1, Number(process.env.WORKER_CONCURRENCY) || 8),
     // Custom backoff: учитывает Retry-After от OpenAI, иначе экспоненциальный 2s/4s/8s
     settings: {
       backoffStrategy: (attempts: number, _type: string, err: Error) => {

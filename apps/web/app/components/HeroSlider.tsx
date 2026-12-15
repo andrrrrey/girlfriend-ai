@@ -4,12 +4,15 @@ import React, { useCallback, useRef, useState } from "react";
 
 type Slide = { src: string; alt: string; href?: string };
 
-// Баннеры главной (1280×426, текст и кнопки нарисованы на самих картинках).
+// Баннеры главной (1600×533, ~3:1; текст и кнопки нарисованы на самих картинках).
+// ?v= — сброс кеша браузера/CDN при замене картинок с теми же именами.
+const V = "2";
 const SLIDES: Slide[] = [
-  { src: "/banners/webcam-coming-soon.jpg", alt: "AI Webcam Streams — coming soon" },
-  { src: "/banners/ai-date.jpg", alt: "Your perfect AI date — Start Dating", href: "#characters" },
-  { src: "/banners/new-year-sale.jpg", alt: "New Year Sale — 70% off", href: "/subscription" },
-  { src: "/banners/create-girlfriend.jpg", alt: "Create your own AI girlfriend", href: "/create" },
+  { src: `/banners/webcam-coming-soon.jpg?v=${V}`, alt: "AI Webcam Streams — coming soon" },
+  { src: `/banners/ai-date.jpg?v=${V}`, alt: "Your perfect AI date — Start Dating", href: "#characters" },
+  { src: `/banners/new-year-sale.jpg?v=${V}`, alt: "New Year Sale — 70% off", href: "/subscription" },
+  { src: `/banners/create-girlfriend.jpg?v=${V}`, alt: "Create your own AI girlfriend", href: "/create" },
+  { src: `/banners/create-girlfriend-2.jpg?v=${V}`, alt: "Create your own AI girlfriend", href: "/create" },
 ];
 
 const INTERVAL_MS = 5000;
@@ -17,7 +20,7 @@ const INTERVAL_MS = 5000;
 const SLIDER_CSS = `
   .hero-slider {
     position: relative; margin: 8px 36px 0; border: 1px solid #313131; border-radius: 8px;
-    overflow: hidden; aspect-ratio: 1280 / 426; background: #1a0a1e; user-select: none;
+    overflow: hidden; aspect-ratio: 1600 / 533; background: #1a0a1e; user-select: none;
   }
   .hero-slide {
     position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s ease;
@@ -86,8 +89,8 @@ export default function HeroSlider({ title }: { title: string }) {
           <img
             src={s.src}
             alt={s.alt}
-            width={1280}
-            height={426}
+            width={1600}
+            height={533}
             loading={i === 0 ? "eager" : "lazy"}
             decoding="async"
             draggable={false}

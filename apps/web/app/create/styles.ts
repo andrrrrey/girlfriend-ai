@@ -471,6 +471,10 @@ export const PAGE_CSS = `
   .s9-spinner-txt { font-size: 10px; font-weight: 500; color: #969696; }
   .s9-regen-btn { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; background: rgba(18,18,18,0.8); backdrop-filter: blur(4px); border: 1px solid #313131; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; }
   .s9-regen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .s9-spinner-txt { text-align: center; padding: 0 12px; }
+  .s9-spinner-hint { font-size: 11px; line-height: 1.4; color: #c9c9c9; text-align: center; max-width: 220px; padding: 0 12px; }
+  .s9-regen-btn.attention:not(:disabled) { border-color: #f95bad; box-shadow: 0 0 0 2px rgba(249,91,173,0.35); animation: s9pulse 1.6s ease-in-out infinite; }
+  @keyframes s9pulse { 0%,100% { box-shadow: 0 0 0 2px rgba(249,91,173,0.35); } 50% { box-shadow: 0 0 0 6px rgba(249,91,173,0.1); } }
   .s9-name-row, .s9-age-row { display: flex; gap: 6px; align-items: center; }
   .s9-name { font-weight: 700; font-size: 18px; color: #fff; }
   .s9-age { font-weight: 500; font-size: 14px; color: #969696; }
