@@ -35,6 +35,7 @@ import sharp from "sharp";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { importArticles } from "./import-articles";
 import { seedOptionPack } from "./seed-option-pack";
+import { seedStoryCharacters } from "./seed-story-characters";
 
 const env = loadEnv();
 const logger = createLogger({ service: "migrator", env: env.ENV, level: env.LOG_LEVEL });
@@ -631,6 +632,29 @@ async function main() {
           : undefined,
     });
     logger.info({}, "import_articles_done");
+
+    // Персонажи из игр студии (Лейла, Мия) с галереей фото — best-effort: не валим деплой.
+    logger.info({}, "seed_story_characters_start");
+    try {
+      await seedStoryCharacters(client, {
+        dir: path.join(__dirname, "..", "data", "story-characters"),
+        logger,
+        s3:
+          env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY
+            ? {
+                endpoint: env.S3_ENDPOINT,
+                region: env.S3_REGION ?? "auto",
+                accessKeyId: env.S3_ACCESS_KEY,
+                secretKey: env.S3_SECRET_KEY,
+                bucket: env.S3_BUCKET ?? "media",
+                publicUrl: env.S3_PUBLIC_URL,
+              }
+            : undefined,
+      });
+      logger.info({}, "seed_story_characters_done");
+    } catch (err) {
+      logger.error({ err }, "seed_story_characters_failed");
+    }
   } finally {
     // Снимаем lock в любом случае (успех или ошибка) — чтобы не блокировать другие запуски
     await client.query("SELECT pg_advisory_unlock(987654321);");
