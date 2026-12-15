@@ -72,10 +72,33 @@ const app = Fastify({ logger: false });
 app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024 } });
 
 // ─── Rate Limiting ───────────────────────────────────────────────────────────
-// 60 запросов в минуту на IP для всех AI-эндпоинтов.
+// Лимит запросов в минуту на IP для всех AI-эндпоинтов — настройка админки
+// AI_RATE_LIMIT_PER_MINUTE (по умолчанию 60; 0 — без лимита). Значение кешируется
+// на минуту, чтобы не ходить в API на каждый запрос; при ошибке — последнее известное.
 // IP определяется из X-Forwarded-For (за прокси) или req.ip.
+const DEFAULT_RATE_LIMIT = 60;
+const RATE_LIMIT_TTL_MS = 60_000;
+let rateLimitCache: { at: number; value: number } | null = null;
+
+async function rateLimitPerMinute(): Promise<number> {
+  if (rateLimitCache && Date.now() - rateLimitCache.at < RATE_LIMIT_TTL_MS) return rateLimitCache.value;
+  let value = rateLimitCache?.value ?? DEFAULT_RATE_LIMIT;
+  try {
+    const raw = (await fetchSettings())["AI_RATE_LIMIT_PER_MINUTE"];
+    const n = Number(String(raw ?? "").trim());
+    value = raw == null || String(raw).trim() === "" || !Number.isFinite(n) || n < 0 ? DEFAULT_RATE_LIMIT : Math.floor(n);
+  } catch {
+    // API недоступен — оставляем прежнее значение.
+  }
+  rateLimitCache = { at: Date.now(), value };
+  return value;
+}
+
 app.register(rateLimit, {
-  max: 60,
+  max: async () => {
+    const n = await rateLimitPerMinute();
+    return n === 0 ? Number.MAX_SAFE_INTEGER : n;
+  },
   timeWindow: "1 minute",
   // Внутренние вызовы (воркер, API) с x-internal-token лимитом не режем: весь
   // трафик воркера идёт с одного IP, и параллельные задачи упирались бы в 429.

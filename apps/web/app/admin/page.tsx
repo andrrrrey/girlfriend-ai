@@ -179,6 +179,13 @@ const SETTING_GROUPS = [
       { key: "MODERATION_MODEL", label: "Модель OpenRouter для LLM-проверки (пусто — модель чата)", type: "text" },
     ],
   },
+  {
+    title: "Лимиты AI-сервиса",
+    subtitle: "Ограничение частоты запросов к AI-сервису с одного IP. Внутренние запросы воркера и API (с INTERNAL_API_TOKEN) под лимит не попадают. Изменение применяется в течение минуты, без перезапуска.",
+    keys: [
+      { key: "AI_RATE_LIMIT_PER_MINUTE", label: "Запросов в минуту с одного IP (по умолчанию 60; 0 — без лимита)", type: "text" },
+    ],
+  },
 ];
 
 const ALL_IMAGE_MODELS = [
