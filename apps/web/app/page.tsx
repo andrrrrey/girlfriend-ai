@@ -18,6 +18,10 @@ import { useT } from "../context/language";
 import { useContentMode } from "../context/contentMode";
 import type { Lang, TKey } from "../lib/i18n";
 
+/** Сколько персонажей грузить за раз (кратно 2/3/4/6 колонкам сетки). */
+const CHARS_PAGE_SIZE = 24;
+type CharFilters = { search?: string; style?: string; sortBy?: string; tags?: string[]; ageRange?: string };
+
 type TFn = (key: TKey, vars?: Record<string, string | number>) => string;
 
 const PAGE_CSS = `
@@ -37,6 +41,9 @@ const PAGE_CSS = `
     .chars-title .pink { color: #ff99ce; }
     /* Не больше 6 колонок: на широких мониторах карточки растут, а не мельчают. */
     .cards-row { --cards-gap: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(200px, calc((100% - 5 * 18px) / 6)), 1fr)); gap: 18px; width: 100%; }
+    .cards-load-more { display: flex; justify-content: center; align-items: center; min-height: 64px; width: 100%; }
+    .cards-load-spinner { width: 28px; height: 28px; border: 2px solid #313131; border-top-color: #f95bad; border-radius: 50%; animation: cards-load-spin 0.8s linear infinite; }
+    @keyframes cards-load-spin { to { transform: rotate(360deg); } }
     .card {
       border: 1px solid #313131; border-radius: 8px; width: 100%; height: 100%;
       overflow: hidden; position: relative; display: flex;
@@ -287,6 +294,15 @@ export default function HomePage() {
     { value: "name", label: t("home.sortName") },
   ];
   const [chars, setChars] = useState<Character[]>([]);
+  // Постраничная подгрузка: первая страница при смене фильтров, следующие —
+  // когда низ списка подходит к экрану (sentinel + IntersectionObserver).
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const pageRef = useRef(1);
+  const reqIdRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const filtersRef = useRef<CharFilters>({});
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [selectedChar, setSelectedChar] = useState<Character | null>(null);
   const [shareCharId, setShareCharId] = useState<string | null>(null);
   const [reportCharId, setReportCharId] = useState<string | null>(null);
@@ -305,30 +321,91 @@ export default function HomePage() {
     if (prefs.tags?.length) setSelectedTags(prefs.tags);
   });
   const [likeStatuses, setLikeStatuses] = useState<Record<string, { liked: boolean; count: number }>>({});
+  const likeStatusesRef = useRef(likeStatuses);
+  likeStatusesRef.current = likeStatuses;
   const searchTimer = useRef<NodeJS.Timeout | null>(null);
   const charsRef = useRef<Character[]>(chars);
   charsRef.current = chars;
 
-  const fetchChars = useCallback(async (params?: {
-    search?: string; style?: string;
-    sortBy?: string; tags?: string[]; ageRange?: string;
-  }) => {
+  const queryFor = (f: CharFilters, page: number) => ({
+    search: f.search || undefined,
+    style: f.style || undefined,
+    ageRange: f.ageRange || undefined,
+    sortBy: f.sortBy || "newest",
+    tags: f.tags?.length ? f.tags : undefined,
+    page,
+    limit: CHARS_PAGE_SIZE,
+  });
+
+  /** Первая страница под новые фильтры (заменяет список). */
+  const fetchChars = useCallback(async (params?: CharFilters) => {
+    const f = params ?? {};
+    filtersRef.current = f;
+    const reqId = ++reqIdRef.current;
+    pageRef.current = 1;
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
     try {
-      const result = await characters.listPublic({
-        search: params?.search || undefined,
-        style: params?.style || undefined,
-        ageRange: params?.ageRange || undefined,
-        sortBy: params?.sortBy || "newest",
-        tags: params?.tags?.length ? params.tags : undefined,
-      });
+      const result = await characters.listPublic(queryFor(f, 1));
+      if (reqId !== reqIdRef.current) return; // фильтры уже сменились
       setChars(result.items);
+      setTotal(result.total);
     } catch {
       try {
-        const result = await characters.listPublic();
+        const result = await characters.listPublic({ page: 1, limit: CHARS_PAGE_SIZE });
+        if (reqId !== reqIdRef.current) return;
+        filtersRef.current = {};
         setChars(result.items);
+        setTotal(result.total);
       } catch {}
     }
   }, []);
+
+  /** Следующая страница (дописывает в конец, без дублей). */
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current) return;
+    if (charsRef.current.length >= totalRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    const reqId = reqIdRef.current;
+    const nextPage = pageRef.current + 1;
+    try {
+      const result = await characters.listPublic(queryFor(filtersRef.current, nextPage));
+      if (reqId !== reqIdRef.current) return;
+      pageRef.current = nextPage;
+      setTotal(result.total);
+      const prev = charsRef.current;
+      const seen = new Set(prev.map((c) => c.id));
+      const fresh = result.items.filter((c) => !seen.has(c.id));
+      if (fresh.length) setChars([...prev, ...fresh]);
+      // Пустая страница — дальше грузить нечего (total мог устареть).
+      else setTotal(prev.length);
+    } catch {
+      // Сеть — попробуем при следующем срабатывании наблюдателя.
+    } finally {
+      if (reqId === reqIdRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }, []);
+
+  const totalRef = useRef(0);
+  totalRef.current = total;
+  const hasMore = chars.length < total;
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(); },
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+    // chars.length: после дозагрузки sentinel может всё ещё быть в зоне видимости —
+    // пересоздаём наблюдатель, чтобы он сработал снова.
+  }, [hasMore, loadMore, chars.length]);
 
   useEffect(() => {
     // Теги зависят от режима контента (SFW/NSFW) — перезапрашиваем при переключении.
@@ -338,10 +415,16 @@ export default function HomePage() {
   }, [contentMode]);
 
   useEffect(() => {
-    if (chars.length === 0) return;
-    const ids = chars.map((c) => c.id);
+    // Лайки — только для новых карточек (после дозагрузки), остальные уже есть.
+    const ids = chars.map((c) => c.id).filter((id) => !(id in likeStatusesRef.current));
+    if (ids.length === 0) return;
     likes.batchStatus("character", ids)
-      .then(setLikeStatuses)
+      .then((st) => {
+        // Отсутствующие в ответе — «не лайкнут», чтобы не запрашивать их снова.
+        const merged: typeof st = {};
+        for (const id of ids) merged[id] = st[id] ?? { liked: false, count: 0 };
+        setLikeStatuses((prev) => ({ ...prev, ...merged }));
+      })
       .catch(() => {});
   }, [chars]);
 
@@ -450,7 +533,8 @@ export default function HomePage() {
 
   useEffect(() => {
     const container = document.getElementById("cards-row-dynamic");
-    if (!container || !dynamicCardsHtml) return;
+    if (!container) return;
+    // Пустой результат (поиск/фильтр) тоже рендерим — иначе оставались старые карточки.
     container.innerHTML = dynamicCardsHtml;
     container.addEventListener("click", handleCardClick as EventListener);
     const detachHover = attachCardHover(container);
@@ -530,6 +614,11 @@ export default function HomePage() {
 
           {/* Character cards rendered dynamically */}
           <div id="cards-row-dynamic" className="cards-row" />
+          {hasMore && (
+            <div ref={sentinelRef} className="cards-load-more" aria-hidden={!loadingMore}>
+              {loadingMore && <span className="cards-load-spinner" />}
+            </div>
+          )}
         </div>
       </div>
 
