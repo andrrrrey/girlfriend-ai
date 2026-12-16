@@ -38,6 +38,7 @@ import { useContentMode } from "../../context/contentMode";
 import { showBrowserNotification } from "../../lib/browserNotify";
 import { formatTags } from "../../lib/tags";
 import { localizeOption } from "../../lib/optionLabel";
+import { rememberReturnTo } from "../../lib/returnTo";
 import ChatSettingsModal from "./ChatSettingsModal";
 import { chatSettingsApi, optionLabel as csLabel, type ChatSettings } from "../../lib/chatSettings";
 import { characterDescription } from "../../lib/characterDescription";
@@ -336,6 +337,8 @@ function ChatPageInner() {
 
   useEffect(() => {
     if (!loading && !user) {
+      // После входа вернём в этот же чат (ссылка /chat?characterId=… из игры).
+      rememberReturnTo();
       router.push("/login");
     }
   }, [loading, user, router]);

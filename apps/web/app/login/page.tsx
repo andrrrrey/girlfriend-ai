@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "../../context/auth";
 import { useT } from "../../context/language";
 import { auth } from "../../lib/api";
+import { returnToPath } from "../../lib/returnTo";
 import Logo from "../components/Logo";
 import TurnstileWidget from "../components/TurnstileWidget";
 
@@ -38,7 +39,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(email, password, turnstileToken);
-      window.location.href = "/";
+      window.location.href = returnToPath();
     } catch (err: any) {
       setError(err.message || t("auth.loginFailed"));
     } finally {

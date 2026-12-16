@@ -2,6 +2,7 @@
 import { useAuth } from "../../context/auth";
 import { useT } from "../../context/language";
 import { useRouter } from "next/navigation";
+import { rememberReturnTo } from "../../lib/returnTo";
 
 interface Props {
   title?: string;
@@ -30,10 +31,10 @@ export default function AuthRequiredOverlay({ title, subtitle }: Props) {
         <h2 style={s.title}>{titleText}</h2>
         <p style={s.subtitle}>{subtitleText}</p>
         <div style={s.buttons}>
-          <button style={s.primaryBtn} onClick={() => router.push("/login")}>
+          <button style={s.primaryBtn} onClick={() => { rememberReturnTo(); router.push("/login"); }}>
             {t("auth.signInBtn")}
           </button>
-          <button style={s.secondaryBtn} onClick={() => router.push("/register")}>
+          <button style={s.secondaryBtn} onClick={() => { rememberReturnTo(); router.push("/register"); }}>
             {t("auth.createAccountBtn")}
           </button>
         </div>

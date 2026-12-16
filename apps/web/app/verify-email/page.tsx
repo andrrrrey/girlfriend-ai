@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useT } from "../../context/language";
 import Logo from "../components/Logo";
+import { returnToPath } from "../../lib/returnTo";
 
 type Status = "loading" | "success" | "error";
 
@@ -35,7 +36,7 @@ function VerifyEmailContent() {
         localStorage.setItem("accessToken", data.accessToken);
         localStorage.setItem("refreshToken", data.refreshToken);
         setStatus("success");
-        setTimeout(() => { window.location.href = "/"; }, 2000);
+        setTimeout(() => { window.location.href = returnToPath(); }, 2000);
       })
       .catch((err) => {
         setStatus("error");

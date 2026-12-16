@@ -6,6 +6,7 @@ import { useAuth } from "../../context/auth";
 import { useT } from "../../context/language";
 import Logo from "../components/Logo";
 import TurnstileWidget from "../components/TurnstileWidget";
+import { returnToPath } from "../../lib/returnTo";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -60,7 +61,7 @@ export default function RegisterPage() {
       if (result && (result as any).message) {
         setSuccess(t("auth.confirmEmailSent", { email }));
       } else {
-        window.location.href = "/";
+        window.location.href = returnToPath();
       }
     } catch (err: any) {
       setError(err.message || t("auth.registrationFailed"));
