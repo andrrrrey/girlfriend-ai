@@ -2911,8 +2911,8 @@ export const billing = {
     return apiFetch(`/billing/ledger${q}`);
   },
 
-  /** Действующие цены (GET /billing/prices). */
-  async getPrices(): Promise<{ version: number; items: PriceItems }> {
+  /** Действующие цены и стартовый бонус (GET /billing/prices, доступно и гостю). */
+  async getPrices(): Promise<{ version: number; items: PriceItems; welcomeBonus: number }> {
     return apiFetch(`/billing/prices`);
   },
 };

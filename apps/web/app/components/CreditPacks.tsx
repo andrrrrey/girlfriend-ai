@@ -12,7 +12,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useT } from "../../context/language";
 import type { TKey } from "../../lib/i18n";
-import { ApiError, payments, type BillingProduct, type PaymentProviderId } from "../../lib/api";
+import { ApiError, payments, type BillingProduct, type PaymentProviderId, type PriceItems } from "../../lib/api";
 
 export const METHOD_LABELS: Record<PaymentProviderId, TKey> = {
   upgate: "pay.methodUpgate",
@@ -62,6 +62,7 @@ export const PAYMENTS_CSS = `
 .pay-pack-name { font-size: 14px; font-weight: 700; }
 .pay-pack-price { font-size: 20px; font-weight: 700; }
 .pay-pack-unit { font-size: 11px; color: #969696; }
+.pay-pack-estimate { font-size: 11px; color: #bdbdbd; line-height: 1.4; }
 .pay-pack-badge { position: absolute; top: -9px; right: 10px; background: #f95bad; color: #fff; font-size: 10px;
   font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; }
 .pay-pack-check { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; border-radius: 50%;
@@ -183,12 +184,15 @@ export function CreditPackGrid({
   buyDisabled,
   buyLabel,
   onBuy,
+  prices,
 }: {
   /** Активные продукты каталога (витрина отдаёт только продающиеся). */
   products: BillingProduct[];
   buyDisabled: boolean;
   buyLabel: string;
   onBuy: (product: BillingProduct) => void;
+  /** Цены действий: если переданы, у пакета показывается, на сколько его хватит. */
+  prices?: PriceItems | null;
 }) {
   const { t, lang } = useT();
   const packs = useMemo(() => products.filter((p) => p.kind === "credits" && p.credits > 0), [products]);
@@ -242,6 +246,14 @@ export function CreditPackGrid({
               <span className="pay-pack-unit">
                 {t("tokens.perHundred", { price: formatMoney(Math.round((product.priceMinor * 100) / product.credits), product.currency, lang) })}
               </span>
+              {prices && prices.chat_message > 0 && prices.image > 0 && (
+                <span className="pay-pack-estimate">
+                  {t("tokens.packEstimate", {
+                    messages: Math.floor(product.credits / prices.chat_message).toLocaleString(lang),
+                    images: Math.floor(product.credits / prices.image).toLocaleString(lang),
+                  })}
+                </span>
+              )}
             </button>
           );
         })}

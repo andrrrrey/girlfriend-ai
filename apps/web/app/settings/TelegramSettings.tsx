@@ -28,6 +28,26 @@ const PAGE_CSS = `
   .tg-subtitle { color: #969696; font-size: 14px; margin: 4px 0 0; line-height: 1.5; }
   .tg-card { background: #141414; border: 1px solid #252525; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
   .tg-howto { white-space: pre-line; color: #bdbdbd; font-size: 13px; line-height: 1.7; margin: 0; }
+  .tg-guide { background: #141414; border: 1px solid #252525; border-radius: 12px; }
+  .tg-guide > summary { cursor: pointer; list-style: none; padding: 16px 20px; font-weight: 700; font-size: 15px;
+    display: flex; align-items: center; gap: 10px; }
+  .tg-guide > summary::-webkit-details-marker { display: none; }
+  .tg-guide > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid #969696;
+    border-bottom: 2px solid #969696; transform: rotate(45deg); transition: transform 0.15s; }
+  .tg-guide[open] > summary::after { transform: rotate(-135deg); }
+  .tg-guide-ico { width: 30px; height: 30px; border-radius: 8px; background: rgba(249,91,173,0.12); color: #f95bad;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tg-guide-body { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 18px; font-size: 13px; line-height: 1.6; color: #bdbdbd; }
+  .tg-guide-body p { margin: 0; }
+  .tg-guide-h { font-size: 14px; font-weight: 700; color: #fff; margin: 0 0 8px; }
+  .tg-guide-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .tg-guide-mode { border: 1px solid #252525; border-radius: 10px; padding: 14px; background: #181818; }
+  .tg-guide-mode-title { font-weight: 700; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .tg-guide ul, .tg-guide ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .tg-guide li::marker { color: #f95bad; }
+  .tg-guide-warn { border-left: 3px solid #f0b429; background: rgba(240,180,41,0.08); padding: 10px 12px; border-radius: 0 8px 8px 0; color: #e8d29a; }
+  .tg-guide code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #fff;
+    background: #232323; border-radius: 4px; padding: 1px 5px; }
   .tg-label { color: #969696; font-size: 12px; margin-bottom: 6px; display: block; }
   .tg-input, .tg-select { width: 100%; background: #1e1e1e; border: 1px solid #313131; border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 14px; outline: none; font-family: inherit; }
   .tg-input:focus, .tg-select:focus { border-color: #f95bad; }
@@ -82,6 +102,94 @@ const PAGE_CSS = `
   .tg-cell-img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: #252525; border-radius: 8px; }
   .tg-cell-name { font-size: 12px; padding: 4px 2px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;
+
+/** Строки из перевода, разделённые \n, — пункты списка. */
+function lines(text: string): string[] {
+  return text.split("\n").filter(Boolean);
+}
+
+/** Команда в начале пункта («/newchat — …») выделяется моноширинным шрифтом. */
+function CommandLine({ text }: { text: string }) {
+  const m = text.match(/^(\/\w+)(.*)$/);
+  return m ? (
+    <>
+      <code>{m[1]}</code>
+      {m[2]}
+    </>
+  ) : (
+    <>{text}</>
+  );
+}
+
+/**
+ * Подробная инструкция по подключению: два вида ботов, создание бота в
+ * @BotFather, подключение, первые шаги, команды и решение проблем.
+ * Пока ботов нет — раскрыта, потом свёрнута, чтобы не мешать карточкам.
+ */
+function TelegramGuide({ defaultOpen }: { defaultOpen: boolean }) {
+  const { t } = useT();
+  return (
+    <details className="tg-guide" open={defaultOpen}>
+      <summary>
+        <span className="tg-guide-ico" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+          </svg>
+        </span>
+        {t("tg.guideTitle")}
+      </summary>
+      <div className="tg-guide-body">
+        <p>{t("tg.guideIntro")}</p>
+
+        <div>
+          <h3 className="tg-guide-h">{t("tg.guideModesTitle")}</h3>
+          <div className="tg-guide-modes">
+            <div className="tg-guide-mode">
+              <div className="tg-guide-mode-title">{t("tg.modePersonal")}</div>
+              <ul>{lines(t("tg.guidePersonalPoints")).map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+            <div className="tg-guide-mode">
+              <div className="tg-guide-mode-title">{t("tg.modeReseller")}</div>
+              <ul>{lines(t("tg.guideResellerPoints")).map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="tg-guide-h">{t("tg.guideStep1")}</h3>
+          <ol>{lines(t("tg.guideStep1Points")).map((l) => <li key={l}>{l}</li>)}</ol>
+        </div>
+        <p className="tg-guide-warn">{t("tg.guideTokenWarning")}</p>
+
+        <div>
+          <h3 className="tg-guide-h">{t("tg.guideStep2")}</h3>
+          <ol>{lines(t("tg.guideStep2Points")).map((l) => <li key={l}>{l}</li>)}</ol>
+        </div>
+
+        <div>
+          <h3 className="tg-guide-h">{t("tg.guideStep3")}</h3>
+          <ul>
+            <li>{t("tg.guideStep3Personal")}</li>
+            <li>{t("tg.guideStep3Reseller")}</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="tg-guide-h">{t("tg.guideCommands")}</h3>
+          <ul>{lines(t("tg.guideCommandsPoints")).map((l) => <li key={l}><CommandLine text={l} /></li>)}</ul>
+          <p style={{ marginTop: 8 }}>{t("tg.guideCommandsReseller")}</p>
+        </div>
+
+        <div>
+          <h3 className="tg-guide-h">{t("tg.guideTrouble")}</h3>
+          <ul>{lines(t("tg.guideTroublePoints")).map((l) => <li key={l}>{l}</li>)}</ul>
+        </div>
+
+        <p>{t("tg.guideMore")}</p>
+      </div>
+    </details>
+  );
+}
 
 /** Персонаж для выбора: id, имя и аватар. */
 type PickedCharacter = { id: string; name: string; avatarUrl: string | null };
@@ -894,6 +1002,8 @@ export function TelegramSettings() {
         <h1 className="tg-title">{t("tg.title")}</h1>
         <p className="tg-subtitle">{t("tg.subtitle")}</p>
       </div>
+
+      {bots && <TelegramGuide key={bots.length > 0 ? "has-bots" : "no-bots"} defaultOpen={bots.length === 0} />}
 
       {error && <div className="tg-error">{error}</div>}
 
