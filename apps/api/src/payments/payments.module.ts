@@ -4,6 +4,7 @@
  */
 
 import { Module } from "@nestjs/common";
+import { EmailService } from "../auth/email.service";
 import { PrismaService } from "../prisma.service";
 import { FulfillmentService } from "./fulfillment.service";
 import { PaymentEventsService } from "./payment-events.service";
@@ -23,6 +24,7 @@ import { UpGateProvider } from "./providers/upgate.provider";
   controllers: [PaymentsController, PaymentsAdminController],
   providers: [
     PrismaService,
+    EmailService, // подтверждение покупки по email (FulfillmentService)
     CoinGateProvider,
     UpGateProvider,
     NowPaymentsProvider,

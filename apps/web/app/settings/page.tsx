@@ -3,6 +3,7 @@
 import React from "react";
 import { useT } from "../../context/language";
 import { TelegramSettings } from "./TelegramSettings";
+import { PrivacySettings } from "./PrivacySettings";
 
 const PAGE_CSS = `
   .settings-page { max-width: 760px; margin: 0 auto; padding: 28px 20px 0; display: flex; flex-direction: column; gap: 24px; }
@@ -30,6 +31,7 @@ export default function SettingsPage() {
         </span>
       </div>
       <TelegramSettings />
+      <PrivacySettings />
     </div>
   );
 }

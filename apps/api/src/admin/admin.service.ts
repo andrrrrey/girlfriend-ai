@@ -650,6 +650,8 @@ export class AdminService {
               { user: { email: { contains: search, mode: "insensitive" } } },
               { user: { nickname: { contains: search, mode: "insensitive" } } },
               { character: { name: { contains: search, mode: "insensitive" } } },
+              { reporterEmail: { contains: search, mode: "insensitive" } },
+              { contentUrl: { contains: search, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -693,6 +695,12 @@ export class AdminService {
         createdAt: r.createdAt.toISOString(),
         user: r.user,
         character: r.character,
+        // Жалобы из публичной формы /legal/report (в т.ч. без аккаунта)
+        kind: r.kind,
+        contentUrl: r.contentUrl,
+        reporterName: r.reporterName,
+        reporterEmail: r.reporterEmail,
+        signature: r.signature,
         targetType: r.targetType,
         targetId: r.targetId,
         target: job

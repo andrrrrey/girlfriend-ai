@@ -7,6 +7,8 @@ import LayoutShell from "./components/LayoutShell";
 import ServiceWorkerInit from "./components/ServiceWorkerInit";
 import MediaErrorHandler from "./components/MediaErrorHandler";
 import NotificationPermissionInit from "./components/NotificationPermissionInit";
+import AgeGate from "./components/AgeGate";
+import CookieConsent from "./components/CookieConsent";
 import "./globals.css";
 
 export const metadata = {
@@ -41,6 +43,8 @@ export default function RootLayout({ children }: { children: import("react").Rea
               <ContentModeProvider>
                 <GenerationProvider>
                   <LayoutShell>{children}</LayoutShell>
+                  <AgeGate />
+                  <CookieConsent />
                 </GenerationProvider>
               </ContentModeProvider>
             </LanguageProvider>

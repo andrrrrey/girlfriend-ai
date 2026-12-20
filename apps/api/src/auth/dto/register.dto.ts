@@ -6,7 +6,7 @@
  * Неизвестные поля в теле запроса вызовут HTTP 400.
  */
 
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MinLength } from "class-validator";
+import { Equals, IsBoolean, IsEmail, IsIn, IsOptional, IsString, MinLength } from "class-validator";
 
 /**
  * Тело запроса POST /auth/register
@@ -31,12 +31,24 @@ export class RegisterDto {
 
   /**
    * Подтверждение возраста 18+ на форме регистрации.
-   * Если false (пользователь указал <18) — режим контента форсится в SFW.
+   * Сервис только для взрослых (Age Assurance and Child Safety Policy): false — отказ в регистрации.
    * Опционально для обратной совместимости; отсутствие трактуется как 18+.
    */
   @IsBoolean()
   @IsOptional()
   isAdult?: boolean;
+
+  /**
+   * Принятие Terms of Service и подтверждение возраста (Internal Review, Part V, п. 2).
+   * Версия Terms и время принятия сохраняются в профиле.
+   */
+  @Equals(true)
+  acceptTerms!: boolean;
+
+  /** Необязательная рассылка новостей и предложений (галочка не отмечена заранее). */
+  @IsBoolean()
+  @IsOptional()
+  marketingOptIn?: boolean;
 
   /** Язык интерфейса при регистрации — для письма и профиля. */
   @IsOptional()

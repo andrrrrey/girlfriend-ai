@@ -925,6 +925,8 @@ export function TelegramSettings() {
   const [bots, setBots] = useState<TelegramBotInfo[] | null>(null);
   const [chatList, setChatList] = useState<ChatSession[]>([]);
   const [token, setToken] = useState("");
+  // Согласие с API and Telegram Bot Integration Terms перед подключением (Part V, п. 14).
+  const [botTermsAccepted, setBotTermsAccepted] = useState(false);
   const [picked, setPicked] = useState<PickedCharacter | null>(null);
   /** Для чего открыт попап выбора персонажа: новый бот ("new") или id бота. */
   const [pickerFor, setPickerFor] = useState<string | null>(null);
@@ -1105,8 +1107,20 @@ export function TelegramSettings() {
             <label className="tg-label">{t("tg.character")}</label>
             <CharacterButton character={picked} onClick={() => setPickerFor("new")} />
           </div>
+          <div className="tg-hint" style={{ lineHeight: 1.55 }}>
+            Connect your own Telegram bot. You set the prices for your customers and receive their Telegram Stars
+            independently. VirtFlirt does not receive those payments or make payouts. Your VirtFlirt subscription and
+            token balance cover AI usage; conversations are included on active paid plans and generation uses the
+            standard token rates. Messages are transmitted and synchronised with the linked website chat. Review the{" "}
+            <a href="/legal/api-and-bot-terms" target="_blank" style={{ color: "#f95bad" }}>API and Telegram Bot Integration Terms</a>{" "}
+            and <a href="/legal/privacy" target="_blank" style={{ color: "#f95bad" }}>Privacy Notice</a>.
+          </div>
+          <label className="tg-hint" style={{ display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer", color: "#d0d0d0" }}>
+            <input type="checkbox" checked={botTermsAccepted} onChange={(e) => setBotTermsAccepted(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>I have read and agree to the API and Telegram Bot Integration Terms.</span>
+          </label>
           <div className="tg-row">
-            <button className="tg-btn" disabled={busy !== null || !token.trim() || !picked} onClick={connect}>
+            <button className="tg-btn" disabled={busy !== null || !token.trim() || !picked || !botTermsAccepted} onClick={connect}>
               {busy === "connect" ? t("tg.connecting") : t("tg.connect")}
             </button>
           </div>

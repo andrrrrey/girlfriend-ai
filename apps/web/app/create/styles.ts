@@ -114,6 +114,8 @@ export const PAGE_CSS = `
     padding: 10px 32px; cursor: pointer; font-weight: 500; font-size: 14px; color: #fff; border: none;
   }
   .btn-bring-to-life.disabled { opacity: 0.5; pointer-events: none; }
+  .publish-notice { font-size: 12px; line-height: 1.55; color: #969696; margin: 0 0 12px; max-width: 640px; }
+  .publish-notice a { color: #f95bad; text-decoration: none; }
 
   /* Dropdown containers */
   .dropdown-row { display: flex; gap: 4px; align-items: center; width: 100%; flex-shrink: 0; }

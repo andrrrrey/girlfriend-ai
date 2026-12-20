@@ -110,6 +110,7 @@ import { TtsAdapter, TtsError, TtsResult } from "../conversation/tts.adapter";
 import type { ConversationActor, EngineEvent } from "../conversation/conversation.types";
 import { WalletService } from "../billing/wallet.service";
 import { ChatSettingsService, VOICE_SAMPLE_TEXT } from "./chat-settings.service";
+import { LegalService } from "../legal/legal.service";
 import { BackstoryAssistDto, ChatSettingsDto } from "./dto/chat-settings.dto";
 import { normalizeChatSettings } from "./chat-settings";
 
@@ -240,7 +241,22 @@ export class ChatsController {
     private readonly chatMedia: ChatMediaService,
     private readonly chatEvents: ChatEventsService,
     private readonly chatSettings: ChatSettingsService,
+    private readonly legal: LegalService,
   ) {}
+
+  /**
+   * Явное согласие на обработку чувствительных данных (GDPR ст. 9) нужно до первой
+   * отправки сообщения в AI-чат; без него зависимая функция не работает.
+   * Возвращает false и отвечает 403, если согласия нет.
+   */
+  private async requireSensitiveConsent(req: any, res: Response): Promise<boolean> {
+    if (await this.legal.hasSensitiveConsent(req.user.id)) return true;
+    res.status(403).json({
+      error: "SENSITIVE_CONSENT_REQUIRED",
+      message: "Explicit consent to sensitive data processing is required to use AI chat",
+    });
+    return false;
+  }
 
   /**
    * События чата в реальном времени (SSE): новое сообщение в диалоге — из
@@ -569,6 +585,7 @@ export class ChatsController {
     @Param("id") id: string,
     @Body() dto: SendMessageDto,
   ) {
+    if (!(await this.requireSensitiveConsent(req, res))) return;
     const abort = abortOnClientClose(res);
     await pipeSse(
       res,
@@ -667,6 +684,7 @@ export class ChatsController {
       res.status(400).json({ error: "Audio file is required" });
       return;
     }
+    if (!(await this.requireSensitiveConsent(req, res))) return;
 
     const abort = abortOnClientClose(res);
     // multipart-поля приходят строками в req.body (DTO для multipart не используется)

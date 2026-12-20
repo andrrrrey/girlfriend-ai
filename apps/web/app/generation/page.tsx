@@ -2111,6 +2111,9 @@ function GenerationPageInner() {
               </button>
             </div>
 
+            <p style={{ margin: "0 0 10px", fontSize: 12, color: "#969696" }}>
+              AI-generated content. Do not present it as an authentic recording of a real person.
+            </p>
             {/* Toolbar: search + chosen count + download + delete */}
             <div className="gallery-toolbar">
               <div className="search-wrap">

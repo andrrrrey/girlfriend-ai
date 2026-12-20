@@ -26,6 +26,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useAuth } from "./auth";
+import { CONSENT_EVENT, clearAnalyticsStorage, hasAnalyticsConsent, type CookieConsent } from "../lib/consent";
 
 /** Отправляет $pageview при каждой смене пути/query. Активен только после init posthog. */
 function PageviewTracker() {
@@ -33,11 +34,9 @@ function PageviewTracker() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (!posthog.__loaded) return;
-    let url = window.origin + pathname;
-    const qs = searchParams?.toString();
-    if (qs) url += `?${qs}`;
-    posthog.capture("$pageview", { $current_url: url });
+    if (!posthog.__loaded || !hasAnalyticsConsent()) return;
+    // Без query-строки: в параметрах могут быть токены и идентификаторы (Internal Review, п. 5).
+    posthog.capture("$pageview", { $current_url: window.origin + pathname });
   }, [pathname, searchParams]);
 
   return null;
@@ -78,8 +77,31 @@ function IdentitySync({ ready }: { ready: boolean }) {
  */
 export function PostHogProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  // Согласие на опциональную аналитику (Cookie Notice): без него posthog-js не загружается.
+  const [consented, setConsented] = useState(false);
 
   useEffect(() => {
+    setConsented(hasAnalyticsConsent());
+    const onChange = (e: Event) => {
+      const consent = (e as CustomEvent<CookieConsent>).detail;
+      const granted = consent?.analytics === true;
+      setConsented(granted);
+      if (!granted && posthog.__loaded) {
+        // Отзыв согласия: прекращаем сбор и удаляем идентификаторы PostHog.
+        posthog.opt_out_capturing();
+        posthog.reset();
+        clearAnalyticsStorage();
+        setReady(false);
+      } else if (!granted) {
+        clearAnalyticsStorage();
+      }
+    };
+    window.addEventListener(CONSENT_EVENT, onChange);
+    return () => window.removeEventListener(CONSENT_EVENT, onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!consented) return;
     let cancelled = false;
     fetch("/api/config")
       .then((r) => r.json())
@@ -90,7 +112,14 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
             api_host: cfg.posthogHost || "https://eu.i.posthog.com",
             capture_pageview: false, // pageview шлём вручную (PageviewTracker)
             person_profiles: "identified_only",
+            // Только статистика использования: без записи сессий и без текста страниц
+            // (сообщения чата, промпты) в автособытиях.
+            disable_session_recording: true,
+            mask_all_text: true,
+            mask_all_element_attributes: true,
           });
+        } else {
+          posthog.opt_in_capturing();
         }
         setReady(true);
       })
@@ -100,7 +129,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [consented]);
 
   return (
     <PHProvider client={posthog}>

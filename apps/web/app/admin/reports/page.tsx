@@ -226,14 +226,27 @@ export default function AdminReportsPage() {
                   {reports.map((r) => (
                     <tr key={r.id} style={pageStyles.tr}>
                       <td style={pageStyles.td}>
-                        <div style={pageStyles.userEmail}>{r.user?.email ?? "—"}</div>
+                        <div style={pageStyles.userEmail}>{r.user?.email ?? r.reporterEmail ?? "—"}</div>
                         {r.user?.nickname && <div style={pageStyles.userNick}>{r.user.nickname}</div>}
+                        {!r.user && <div style={pageStyles.userNick}>без аккаунта{r.reporterName ? ` · ${r.reporterName}` : ""}</div>}
+                        {r.signature && <div style={pageStyles.userNick}>подпись: {r.signature}</div>}
                       </td>
                       <td style={pageStyles.td}>
                         <span style={pageStyles.dateText}>{new Date(r.createdAt).toLocaleString("ru-RU")}</span>
                       </td>
                       <td style={pageStyles.td}>
-                        {r.targetType && r.targetType !== "character" ? (
+                        {r.targetType === "url" ? (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                            <span style={{ ...pageStyles.reasonBadge, ...(r.kind === "intimate_image" ? { background: "#e36466", color: "#fff" } : {}) }}>
+                              {r.kind === "intimate_image" ? "Интимное фото без согласия — срочно (48 ч)" : "Публичная жалоба"}
+                            </span>
+                            {r.contentUrl && /^https?:\/\//i.test(r.contentUrl) ? (
+                              <a href={r.contentUrl} target="_blank" rel="noreferrer" style={{ wordBreak: "break-all", fontSize: 12 }}>{r.contentUrl}</a>
+                            ) : (
+                              <span style={{ wordBreak: "break-all", fontSize: 12 }}>{r.contentUrl}</span>
+                            )}
+                          </div>
+                        ) : r.targetType && r.targetType !== "character" ? (
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             <span style={pageStyles.reasonBadge}>{r.targetType === "short" ? "Шорт (видео)" : "Фото галереи"}</span>
                             {r.target?.url ? (

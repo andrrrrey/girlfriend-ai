@@ -29,6 +29,12 @@ const REASON_KEYS = [
 
 const MAX_DETAILS = 1000;
 
+/** Ссылка на публичную форму /legal/report с адресом текущей страницы. */
+function publicReportUrl(type: "report" | "intimate_image"): string {
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  return `/legal/report?type=${type}${url ? `&url=${encodeURIComponent(url)}` : ""}`;
+}
+
 export default function ReportModal({ characterId, targetType = "character", targetId, onClose }: Props) {
   const { t } = useT();
   const { user } = useAuth();
@@ -79,6 +85,9 @@ export default function ReportModal({ characterId, targetType = "character", tar
           <div style={s.centerBlock}>
             <p style={s.subtitle}>{t("report.loginRequired")}</p>
             <a href="/login" style={s.sendBtn}>{t("report.login")}</a>
+            {/* Жалоба без аккаунта (Content Reporting and Removal Policy). */}
+            <a href={publicReportUrl("report")} style={s.publicLink}>Report without an account</a>
+            <a href={publicReportUrl("intimate_image")} style={s.publicLink}>Request intimate image removal</a>
           </div>
         ) : sent ? (
           <div style={s.centerBlock}>
@@ -118,6 +127,8 @@ export default function ReportModal({ characterId, targetType = "character", tar
 
             {error && <div style={s.error}>{error}</div>}
 
+            <a href={publicReportUrl("intimate_image")} style={s.publicLink}>Request intimate image removal</a>
+
             <div style={s.actions}>
               <button style={s.cancelBtn} onClick={onClose}>{t("report.cancel")}</button>
               <button
@@ -136,6 +147,7 @@ export default function ReportModal({ characterId, targetType = "character", tar
 }
 
 const s: Record<string, React.CSSProperties> = {
+  publicLink: { display: "block", marginTop: 10, fontSize: 12, color: "#f95bad", textDecoration: "none", textAlign: "center" },
   overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", zIndex: 10000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 },
   modal: { position: "relative", background: "#111111", borderRadius: 18, border: "1px solid #2a2a2a", width: "min(560px, 96vw)", maxHeight: "90vh", overflowY: "auto", padding: "36px 40px 32px", boxShadow: "0 20px 60px rgba(0,0,0,0.5)", textAlign: "center" },
   closeBtn: { position: "absolute", top: 16, right: 16, width: 28, height: 28, borderRadius: 8, border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" },

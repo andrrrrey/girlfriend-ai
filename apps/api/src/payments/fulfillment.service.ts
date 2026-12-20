@@ -8,7 +8,8 @@
  * ещё нет, бросается PaymentEventNotReadyError и очередь повторит событие.
  */
 
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
+import { EmailService } from "../auth/email.service";
 import { Prisma, type Payment, type PaymentTransaction } from "@prisma/client";
 import { PrismaService } from "../prisma.service";
 import { WalletService } from "../billing/wallet.service";
@@ -37,6 +38,7 @@ export class FulfillmentService {
     private readonly prisma: PrismaService,
     private readonly wallet: WalletService,
     private readonly registry: PaymentRegistryService,
+    @Optional() private readonly email?: EmailService,
   ) {}
 
   /** Применяет событие. Повтор безопасен. */
@@ -58,6 +60,45 @@ export class FulfillmentService {
     }
 
     if (found.userId) await this.flushProviderCancel(found.userId);
+    if (found.status !== "paid") await this.sendPurchaseConfirmation(found.id);
+  }
+
+  /**
+   * Подтверждение покупки на долговременном носителе: принятое предложение, продление,
+   * правила токенов и информация об отказе (Internal Review, Part V, п. 6). Отправляется
+   * один раз — при переходе платежа в «paid»; ошибки письма не мешают зачислению.
+   */
+  private async sendPurchaseConfirmation(paymentId: string) {
+    if (!this.email) return;
+    try {
+      const p = await this.prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: { user: { select: { email: true } } },
+      });
+      if (!p || p.status !== "paid" || !p.user?.email) return;
+      const amount = `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`;
+      const ref = p.id.slice(0, 8).toUpperCase();
+      const lines = [
+        `Thank you for your purchase. Order ${ref}, paid ${p.paidAt?.toISOString().slice(0, 10) ?? ""}.`,
+        p.productKind === "premium"
+          ? `Product: ${p.productTitle}. Paid period: ${p.periodDays ?? 0} days.${p.credits > 0 ? ` Includes ${p.credits} tokens.` : ""}`
+          : `Product: ${p.credits} tokens (add-on pack).`,
+        `Total paid: ${amount}, including applicable taxes. Seller: V.L. CINTARA LIMITED (Cyprus, HE 499710).`,
+        p.recurringAuthorizedAt
+          ? `Your subscription renews automatically at ${amount} every ${p.periodDays ?? 0} days until you cancel. Cancel future renewals in Account > Billing or at support@virtflirt.ai.`
+          : p.productKind === "premium"
+            ? "This payment does not renew automatically."
+            : "",
+        "Tokens accumulate while your subscription is active. All unused tokens, including add-on tokens, expire when your paid subscription ends. An active subscription is required to use purchased tokens.",
+        p.earlyPerformanceRequestedAt
+          ? "You expressly requested that we begin providing the service before the end of your 14-day withdrawal period. If you withdraw during that period, you may have to pay a proportionate amount for the service already supplied, where permitted by applicable law."
+          : "",
+        "To withdraw from the contract where a statutory withdrawal right applies, use https://virtflirt.ai/legal/withdraw or the Model Withdrawal Form at https://virtflirt.ai/legal/withdrawal-form. Terms: https://virtflirt.ai/legal/terms-of-service. Billing policy: https://virtflirt.ai/legal/billing-refunds.",
+      ].filter(Boolean);
+      await this.email.sendNotice(p.user.email, `Your VirtFlirt purchase — order ${ref}`, lines);
+    } catch {
+      /* письмо — не критичный путь */
+    }
   }
 
   private async findPayment(provider: PaymentProviderId, event: NormalizedEvent): Promise<Payment | null> {

@@ -187,6 +187,19 @@ describe("PaymentsService.createCheckout", () => {
     await expect(service.createCheckout(USER, PRODUCT.id, "coingate")).resolves.toMatchObject({ paymentId: "pay-1" });
   });
 
+  it("карточная подписка требует согласия на регулярные списания", async () => {
+    const { service, payments } = setup({}, { status: "expired", autoRenew: false, expiresAt: new Date(0) });
+    await expect(service.createCheckout(USER, PRODUCT.id, "upgate")).rejects.toMatchObject({
+      response: { error: "RECURRING_AUTH_REQUIRED" },
+    });
+    expect(payments).toHaveLength(0);
+    await expect(service.createCheckout(USER, PRODUCT.id, "upgate", { authorizeRecurring: true })).resolves.toMatchObject({
+      paymentId: "pay-1",
+    });
+    expect(payments[0].recurringAuthorizedAt).toBeInstanceOf(Date);
+    expect(payments[0].earlyPerformanceRequestedAt).toBeInstanceOf(Date);
+  });
+
   it("ограничивает число попыток в час", async () => {
     const { service, prisma } = setup();
     prisma.payment.count.mockResolvedValue(10);

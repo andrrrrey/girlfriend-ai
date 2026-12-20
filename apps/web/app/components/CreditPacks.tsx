@@ -92,13 +92,30 @@ export const PAYMENTS_CSS = `
 .pay-method { display: flex; gap: 8px; align-items: center; padding: 10px; border: 1px solid #313131; border-radius: 4px;
   font-size: 13px; cursor: pointer; }
 .pay-terms { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.5; color: #d0d0d0; cursor: pointer; }
+.pay-terms input { margin-top: 3px; flex-shrink: 0; }
+.pay-terms a, .pay-muted a, .pay-order a { color: #f95bad; text-decoration: none; }
+.pay-order { margin: 0; padding: 10px 12px 10px 26px; background: #121212; border: 1px solid #313131; border-radius: 4px;
+  font-size: 12px; line-height: 1.55; color: #d0d0d0; display: flex; flex-direction: column; gap: 4px; }
+.pay-order b { color: #fff; font-weight: 600; }
 `;
 
 export function PaymentsStyles() {
   return <style dangerouslySetInnerHTML={{ __html: PAYMENTS_CSS }} />;
 }
 
-/** Окно оплаты: способ оплаты, согласие с условиями, переход к провайдеру. */
+/** Правила токенов (Internal Review, Part V, п. 12) — показываются до оплаты. */
+export const TOKEN_RULES_TEXT =
+  "Tokens accumulate while your subscription is active. All unused tokens, including add-on tokens, expire when your paid subscription ends. An active subscription is required to use purchased tokens.";
+
+function addDays(days: number): Date {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+}
+
+/**
+ * Окно оплаты: способ оплаты, сводка заказа перед оплатой, согласия, переход к провайдеру
+ * (Internal Review, Part V, п. 6–7). Галочки не отмечены заранее; кнопка однозначно
+ * обозначает обязанность заплатить («Pay $X» / «Subscribe and pay $X»).
+ */
 export function CheckoutModal({
   product,
   providers,
@@ -111,15 +128,25 @@ export function CheckoutModal({
   const { t, lang } = useT();
   const [method, setMethod] = useState<PaymentProviderId | null>(providers.length === 1 ? providers[0] : null);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [earlyPerformance, setEarlyPerformance] = useState(false);
+  const [recurringAuthorized, setRecurringAuthorized] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
 
+  const isPremium = product.kind === "premium";
+  // Автопродление — только карточная подписка; крипто-оплата Premium разовая.
+  const recurring = isPremium && method === "upgate";
+  const price = formatMoney(product.priceMinor, product.currency, lang);
+  const days = product.periodDays ?? 0;
+  const renewalDate = days > 0 ? addDays(days) : null;
+  const ready = !!method && termsAccepted && earlyPerformance && (!recurring || recurringAuthorized);
+
   const pay = async () => {
-    if (!method || !termsAccepted) return;
+    if (!ready || !method) return;
     setBusy(true);
     setError(null);
     try {
-      const { redirectUrl } = await payments.checkout(product.id, method);
+      const { redirectUrl } = await payments.checkout(product.id, method, { authorizeRecurring: recurring });
       window.location.assign(redirectUrl);
     } catch (err) {
       setError(paymentErrorKey(err));
@@ -131,11 +158,6 @@ export function CheckoutModal({
     <div className="pay-modal-bg" onClick={() => !busy && onClose()}>
       <div className="pay-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <h2 className="pay-h2">{t("pay.checkoutTitle")}</h2>
-        <div>
-          {product.kind === "credits" ? t("pay.creditsAmount", { credits: product.credits }) : product.title}
-          {" — "}
-          <b>{formatMoney(product.priceMinor, product.currency, lang)}</b>
-        </div>
 
         <div className="pay-muted">{t("pay.method")}</div>
         {providers.map((provider) => (
@@ -145,26 +167,78 @@ export function CheckoutModal({
           </label>
         ))}
 
-        {product.kind === "premium" && method === "upgate" && (
-          <div className="pay-muted">{t("pay.renewsAuto", { days: product.periodDays ?? 0 })}</div>
-        )}
-        {product.kind === "premium" && (method === "coingate" || method === "nowpayments") && (
-          <div className="pay-muted">{t("pay.noRenewalCrypto")}</div>
-        )}
+        <ul className="pay-order">
+          <li>
+            <b>Product:</b>{" "}
+            {isPremium ? product.title : `${product.credits.toLocaleString(lang)} tokens (add-on pack)`}
+            {isPremium && product.credits > 0 ? ` — includes ${product.credits.toLocaleString(lang)} tokens` : ""}
+          </li>
+          <li>
+            <b>Tokens:</b> {TOKEN_RULES_TEXT} Failed image or video generations are not charged.
+          </li>
+          <li>
+            <b>Total today:</b> {price}, including applicable taxes.
+          </li>
+          <li>
+            <b>Access:</b>{" "}
+            {isPremium
+              ? `Starts once the payment is confirmed; paid period ${days} days${renewalDate ? `, until ${renewalDate.toLocaleDateString(lang)}` : ""}.`
+              : "Tokens are added once the payment is confirmed."}
+          </li>
+          {isPremium && method && (
+            <li>
+              <b>Renewal:</b>{" "}
+              {recurring && renewalDate
+                ? `Then ${price} every ${days} days, starting ${renewalDate.toLocaleString(lang, { timeZoneName: "short" })}, until cancelled.`
+                : "Paid once. No automatic renewal."}
+            </li>
+          )}
+          {isPremium && (
+            <li>
+              <b>Cancellation:</b> Cancel future renewals in Account &gt; Billing or at support@virtflirt.ai.
+            </li>
+          )}
+          <li>
+            <b>Seller:</b> V.L. CINTARA LIMITED (Cyprus, HE 499710). Payment is processed by a third-party payment
+            provider{method ? ` (${t(METHOD_LABELS[method]).toLowerCase()})` : ""}, whose terms and privacy notice apply
+            to the payment.
+          </li>
+        </ul>
 
         <label className="pay-terms">
           <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} />
-          {t("pay.terms")}
+          <span>
+            I confirm that I am 18 or older and agree to the{" "}
+            <a href="/legal/terms-of-service" target="_blank" rel="noreferrer">Terms of Service</a> and the{" "}
+            <a href="/legal/billing-refunds" target="_blank" rel="noreferrer">Billing, Subscriptions, Cancellation and Refund Policy</a>.
+          </span>
         </label>
+        <label className="pay-terms">
+          <input type="checkbox" checked={earlyPerformance} onChange={(e) => setEarlyPerformance(e.target.checked)} />
+          <span>
+            I expressly request that VirtFlirt begin providing the service before the end of my 14-day withdrawal
+            period. If I withdraw during that period, I understand that I may have to pay a proportionate amount for the
+            service already supplied, where permitted by applicable law.
+          </span>
+        </label>
+        {recurring && (
+          <label className="pay-terms">
+            <input type="checkbox" checked={recurringAuthorized} onChange={(e) => setRecurringAuthorized(e.target.checked)} />
+            <span>I authorise recurring charges on the price and schedule shown above until I cancel.</span>
+          </label>
+        )}
 
         {error && <div className="pay-error">{t(error)}</div>}
 
-        <button className="pay-btn" disabled={busy || !method || !termsAccepted} onClick={pay}>
-          {busy ? t("pay.redirecting") : t("pay.continue")}
+        <button className="pay-btn" disabled={busy || !ready} onClick={pay}>
+          {busy ? t("pay.redirecting") : recurring ? `Subscribe and pay ${price}` : `Pay ${price}`}
         </button>
         <button className="pay-btn pay-btn-dark" disabled={busy} onClick={onClose}>
           {t("pay.cancel")}
         </button>
+        <div className="pay-muted">
+          Withdrawal rights: see <a href="/legal/withdraw" target="_blank" rel="noreferrer">Withdraw from contract</a>.
+        </div>
       </div>
     </div>
   );

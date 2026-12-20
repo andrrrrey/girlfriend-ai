@@ -39,6 +39,7 @@ import { MediaModule } from "./media/media.module";
 import { LikesModule } from "./likes/likes.module";
 import { CommentsModule } from "./comments/comments.module";
 import { ReportsModule } from "./reports/reports.module";
+import { LegalModule } from "./legal/legal.module";
 import { BlogModule } from "./blog/blog.module";
 import { VoicesModule } from "./voices/voices.module";
 import { AutogenModule } from "./admin/autogen/autogen.module";
@@ -75,6 +76,7 @@ import { QaModule } from "./qa/qa.module";
     LikesModule,      // Лайки (полиморфные: персонажи, комментарии, галерея, shorts)
     CommentsModule,   // Комментарии к персонажам
     ReportsModule,    // Жалобы на персонажей
+    LegalModule,      // Согласия, отказ от договора, жалобы без аккаунта
     BlogModule,       // Блог: публичное чтение + админский CRUD записей
     VoicesModule,     // Каталог голосов ElevenLabs: публичный список + админский CRUD
     AutogenModule,    // Фоновая автогенерация персонажей (админка)

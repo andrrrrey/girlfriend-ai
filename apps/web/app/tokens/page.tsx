@@ -17,7 +17,7 @@ import { useT } from "../../context/language";
 import { billing, payments, WALLET_CHANGED_EVENT, type BillingProduct, type PaymentProviderId, type PriceItems } from "../../lib/api";
 import type { TKey } from "../../lib/i18n";
 import { rememberReturnTo } from "../../lib/returnTo";
-import { CheckoutModal, CreditPackGrid, PaymentsStyles } from "../components/CreditPacks";
+import { CheckoutModal, CreditPackGrid, PaymentsStyles, TOKEN_RULES_TEXT } from "../components/CreditPacks";
 
 const CSS = `
 .tok-page { padding: 24px 32px; max-width: 900px; width: 100%; box-sizing: border-box; margin: 0 auto;
@@ -285,6 +285,10 @@ export default function TokensPage() {
         <section>
           <h2 className="pay-h2">{t("tokens.choosePack")}</h2>
           <div className="pay-muted">{t("pay.creditsSubtitle")}</div>
+          <div className="pay-muted" style={{ marginTop: 6 }}>
+            {TOKEN_RULES_TEXT} Failed image or video generations are not charged. Prices include applicable taxes.{" "}
+            <a href="/legal/billing-refunds" style={{ color: "#f95bad" }}>Billing &amp; Refunds</a>
+          </div>
           {blocked && <div className="pay-error" style={{ marginTop: 8 }}>{t("pay.errorBlocked")}</div>}
           {catalogError && <div className="pay-error" style={{ marginTop: 8 }}>{t("pay.errorGeneric")}</div>}
           {catalog && !catalogError && !purchasable && catalog.products.length > 0 && (

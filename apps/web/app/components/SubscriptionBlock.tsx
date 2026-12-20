@@ -13,7 +13,7 @@ import {
   type PaymentProviderId,
   type PaymentSummary,
 } from "../../lib/api";
-import { CheckoutModal, CreditPackGrid, PaymentsStyles, formatMoney, paymentErrorKey } from "./CreditPacks";
+import { CheckoutModal, CreditPackGrid, PaymentsStyles, TOKEN_RULES_TEXT, formatMoney, paymentErrorKey } from "./CreditPacks";
 
 /* ═══════════════════════════════════════
    Shared subscription block — used both in the profile Subscription tab
@@ -193,10 +193,18 @@ export default function SubscriptionBlock() {
 
   const cancelRenewal = async () => {
     const subscription = own?.subscription;
-    if (!subscription || !window.confirm(t("pay.cancelRenewalConfirm"))) return;
+    if (!subscription) return;
+    const until = new Date(subscription.expiresAt).toLocaleString(lang, { timeZoneName: "short" });
+    // Перед отменой — дата окончания доступа и сгорание токенов (Internal Review, Part V, п. 9 и 12).
+    const confirmText =
+      `${t("pay.cancelRenewalConfirm")}\n\n` +
+      `Your paid access remains available until ${until}. When paid access ends, all unused tokens, including add-on tokens, expire.`;
+    if (!window.confirm(confirmText)) return;
     try {
       await payments.cancelAutoRenew();
-      setNotice(t("pay.renewalCancelled", { date: formatDate(subscription.expiresAt) }));
+      setNotice(
+        `Your subscription will not renew. Your paid access remains available until ${until}, unless a separate refund or immediate termination applies. This does not affect your statutory rights.`,
+      );
       await loadOwn();
     } catch (err) {
       setPageError(paymentErrorKey(err));
@@ -247,6 +255,12 @@ export default function SubscriptionBlock() {
       {blocked && <div className="pay-error">{t("pay.errorBlocked")}</div>}
       {pageError && <div className="pay-error">{t(pageError)}</div>}
       {catalog && !purchasable && <div className="pay-muted">{t("pay.unavailable")}</div>}
+      <div className="pay-muted">
+        {TOKEN_RULES_TEXT} Failed image or video generations are not charged. Prices include applicable taxes. See the{" "}
+        <a href="/legal/billing-refunds">Billing, Subscriptions, Cancellation and Refund Policy</a>. To withdraw from a
+        contract where a statutory withdrawal right applies, use{" "}
+        <a href="/legal/withdraw">Withdraw from contract</a> (this is separate from cancelling a renewal).
+      </div>
 
       <div className="pp-sub">
         <div className="pp-sub-card">

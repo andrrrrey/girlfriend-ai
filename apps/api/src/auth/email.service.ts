@@ -151,4 +151,41 @@ export class EmailService {
 
     this.logger.log(`password_reset_email_sent email=${email}`);
   }
+
+  /**
+   * Служебное уведомление простым текстом: подтверждения отказа от договора,
+   * жалоб и покупок (долговременный носитель — Internal Review, Part V).
+   * Без Resend только пишет предупреждение в лог (как остальные письма).
+   */
+  async sendNotice(email: string, subject: string, paragraphs: string[]): Promise<boolean> {
+    if (!this.resend) {
+      this.logger.warn({ subject }, "resend_not_configured_skipping_notice");
+      return false;
+    }
+    const esc = (v: string) =>
+      v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const body = paragraphs
+      .map((p) => `<p style="color: #d0d0d0; font-size: 14px; line-height: 1.6; margin: 0 0 14px; white-space: pre-line;">${esc(p)}</p>`)
+      .join("");
+    const { error } = await this.resend.emails.send({
+      from: this.from,
+      to: email,
+      subject,
+      text: paragraphs.join("\n\n"),
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 20px; background: #090909; color: #fff; border-radius: 12px;">
+          <h1 style="font-size: 20px; font-weight: 700; margin: 0 0 18px;">${esc(subject)}</h1>
+          ${body}
+          <p style="color: #666; font-size: 11px; line-height: 1.6; margin-top: 24px;">
+            VirtFlirt is operated by V.L. CINTARA LIMITED, HE 499710, Grigoriou Vernardaki, 8, Agios Athanasios, 4102, Limassol, Cyprus.
+          </p>
+        </div>
+      `,
+    });
+    if (error) {
+      this.logger.error({ subject, error }, "resend_notice_failed");
+      return false;
+    }
+    return true;
+  }
 }

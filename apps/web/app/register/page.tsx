@@ -10,12 +10,15 @@ import { returnToPath } from "../../lib/returnTo";
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const { t } = useT();
+  const { t, lang } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   // Подтверждение 18+: null = не отвечено, true/false = ответ пользователя.
   const [isAdult, setIsAdult] = useState<boolean | null>(null);
+  // Принятие Terms of Service и необязательная рассылка (Internal Review, Part V, п. 2 и 4).
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +36,7 @@ export default function RegisterPage() {
   const handleTurnstileVerify = useCallback((token: string) => setTurnstileToken(token), []);
   const handleTurnstileExpire = useCallback(() => setTurnstileToken(undefined), []);
 
-  const canSubmit = (!turnstileSiteKey || !!turnstileToken) && isAdult !== null;
+  const canSubmit = (!turnstileSiteKey || !!turnstileToken) && isAdult === true && termsAccepted;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +47,7 @@ export default function RegisterPage() {
       setError(t("auth.ageRequired"));
       return;
     }
+    if (!isAdult || !termsAccepted) return;
 
     if (password !== confirmPassword) {
       setError(t("auth.passwordsNoMatch"));
@@ -57,7 +61,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const result = await register(email, password, turnstileToken, isAdult);
+      const result = await register(email, password, turnstileToken, isAdult, marketingOptIn);
       if (result && (result as any).message) {
         setSuccess(t("auth.confirmEmailSent", { email }));
       } else {
@@ -150,8 +154,41 @@ export default function RegisterPage() {
               </button>
             </div>
             {isAdult === false && (
-              <div style={styles.ageNote}>{t("auth.ageSfwNote")}</div>
+              <div style={styles.ageNote}>{ADULTS_ONLY_NOTE[lang] ?? ADULTS_ONLY_NOTE.en}</div>
             )}
+
+            <label style={styles.consentRow}>
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                style={styles.consentBox}
+              />
+              <span>
+                I agree to the{" "}
+                <Link href="/legal/terms-of-service" target="_blank" style={styles.link}>
+                  Terms of Service
+                </Link>{" "}
+                and confirm that I meet the applicable age requirement.
+              </span>
+            </label>
+            <p style={styles.consentNote}>
+              Our{" "}
+              <Link href="/legal/privacy" target="_blank" style={styles.link}>
+                Privacy Notice
+              </Link>{" "}
+              explains how V.L. CINTARA LIMITED uses personal data, including information processed for AI responses
+              and safety checks.
+            </p>
+            <label style={styles.consentRow}>
+              <input
+                type="checkbox"
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
+                style={styles.consentBox}
+              />
+              <span>Email me occasional VirtFlirt news and offers. I can unsubscribe at any time.</span>
+            </label>
 
             {turnstileSiteKey && (
               <TurnstileWidget
@@ -182,7 +219,27 @@ export default function RegisterPage() {
   );
 }
 
+/** Сервис только для взрослых: при ответе «нет» регистрация недоступна. */
+const ADULTS_ONLY_NOTE: Record<string, string> = {
+  en: "VirtFlirt is available to adults (18+) only. You cannot create an account.",
+  ru: "VirtFlirt доступен только совершеннолетним (18+). Создать аккаунт нельзя.",
+  de: "VirtFlirt ist nur für Erwachsene (18+) verfügbar. Ein Konto kann nicht erstellt werden.",
+  fr: "VirtFlirt est réservé aux adultes (18+). Vous ne pouvez pas créer de compte.",
+};
+
 const styles: Record<string, React.CSSProperties> = {
+  consentRow: {
+    display: "flex",
+    gap: 8,
+    alignItems: "flex-start",
+    fontSize: 13,
+    lineHeight: 1.5,
+    color: "#d0d0d0",
+    marginTop: 14,
+    cursor: "pointer",
+  },
+  consentBox: { marginTop: 3, flexShrink: 0 },
+  consentNote: { fontSize: 12, lineHeight: 1.5, color: "#969696", margin: "8px 0 0" },
   page: {
     minHeight: "100vh",
     background: "#090909",

@@ -39,6 +39,14 @@ model User {
   // Блокировка покупок после чарджбэка; снимает только админ
   paymentsBlockedAt           DateTime? @map("payments_blocked_at")
   paymentsBlockReason         String?   @map("payments_block_reason")
+  // Юридические согласия (Internal Review, Part V): версия Terms и момент принятия
+  termsAcceptedAt             DateTime? @map("terms_accepted_at")
+  termsVersion                String?   @map("terms_version")
+  // Необязательная рассылка новостей и предложений (null = нет согласия)
+  marketingOptInAt            DateTime? @map("marketing_opt_in_at")
+  // Явное согласие на обработку чувствительных данных в AI-чате (GDPR ст. 9)
+  sensitiveConsentAt          DateTime? @map("sensitive_consent_at")
+  sensitiveConsentVersion     String?   @map("sensitive_consent_version")
 
   sessions         Session[]
   socialLinks      SocialLink[]
@@ -58,6 +66,7 @@ model User {
   payments         Payment[]
   siteSubscription SiteSubscription?
   gameProgress     GameProgress[]
+  withdrawals      WithdrawalRequest[]
 
   @@map("users")
 }
@@ -778,7 +787,8 @@ model Comment {
 
 model Report {
   id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @map("user_id") @db.Uuid
+  // null — жалоба без аккаунта (публичная форма /legal/report)
+  userId      String?  @map("user_id") @db.Uuid
   // characterId сохранён для админ-фильтра/связи по персонажам (nullable для
   // жалоб на shorts). Полиморфная цель — targetType/targetId (character | short).
   characterId String?  @map("character_id") @db.Uuid
@@ -787,15 +797,24 @@ model Report {
   reasons     String[] @default([])
   details     String?
   status      String   @default("open") // open | resolved
+  // report — обычная жалоба; intimate_image — запрос удаления интимного изображения
+  // без согласия (TAKE IT DOWN Act: 48 часов с момента получения)
+  kind          String   @default("report")
+  contentUrl    String?  @map("content_url")
+  reporterName  String?  @map("reporter_name")
+  reporterEmail String?  @map("reporter_email")
+  // Электронная подпись (введённое имя) и заявление о добросовестности
+  signature     String?
   createdAt   DateTime @default(now()) @map("created_at")
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
   character Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
   @@index([characterId])
   @@index([targetType, targetId])
   @@index([userId])
   @@index([createdAt])
+  @@index([kind, status])
   @@map("reports")
 }
 
@@ -1228,6 +1247,10 @@ model Payment {
   needsReview       Boolean   @default(false) @map("needs_review")
   reviewReason      String?   @map("review_reason")
   termsAcceptedAt   DateTime  @map("terms_accepted_at")
+  // Явная просьба начать услугу до конца 14-дневного срока отказа
+  earlyPerformanceRequestedAt DateTime? @map("early_performance_requested_at")
+  // Отдельное согласие на регулярные списания (подписка с автопродлением)
+  recurringAuthorizedAt       DateTime? @map("recurring_authorized_at")
   paidAt            DateTime? @map("paid_at")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
@@ -1235,6 +1258,7 @@ model Payment {
   user         User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   product      BillingProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
   transactions PaymentTransaction[]
+  withdrawals  WithdrawalRequest[]
 
   @@unique([provider, externalId])
   @@index([userId, createdAt])
@@ -1344,4 +1368,33 @@ model GameProgress {
 
   @@id([userId, gameId])
   @@map("game_progress")
+}
+
+// ─── Отказ от договора (Directive 2023/2673, /legal/withdraw) ─────────
+
+// Заявление об отказе от договора через онлайн-функцию «Withdraw from contract».
+// Доступно и без входа (закрытый/заблокированный аккаунт). Сохраняется текст
+// заявления и время получения; подтверждение уходит на указанный email.
+model WithdrawalRequest {
+  id          String    @id @default(uuid()) @db.Uuid
+  // Короткий номер обращения для переписки (WD-XXXXXXXX)
+  caseRef     String    @unique @map("case_ref")
+  userId      String?   @map("user_id") @db.Uuid
+  paymentId   String?   @map("payment_id") @db.Uuid
+  name        String
+  email       String
+  contractRef String    @map("contract_ref")
+  statement   String
+  // received | processing | completed | rejected
+  status      String    @default("received")
+  adminNote   String?   @map("admin_note")
+  receivedAt  DateTime  @default(now()) @map("received_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([status, receivedAt])
+  @@index([userId])
+  @@map("withdrawal_requests")
 }

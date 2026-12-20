@@ -22,6 +22,7 @@
  */
 
 import { Module } from "@nestjs/common";
+import { LegalModule } from "../legal/legal.module";
 import { ChatsController } from "./chats.controller";
 import { CharactersController } from "./characters.controller";
 import { ChatsService } from "./chats.service";
@@ -47,6 +48,7 @@ import { ChatSettingsService } from "./chat-settings.service";
     DemoModule, // Для DemoService (проверка лимитов free-пользователей)
     S3Module,   // Для S3Service — скачиваем TTS-аудио по ключу через внутренний S3 endpoint
     GenerationModule, // Фото/видео в чате: спецификация, каталог опций, задания генерации
+    LegalModule, // LegalService: явное согласие на чувствительные данные перед AI-чатом
   ],
   controllers: [ChatsController, CharactersController],
   providers: [

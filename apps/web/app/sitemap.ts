@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listCharactersForSeo, listBlogPostsForSeo } from "../lib/serverApi";
+import { LEGAL_DOCS } from "../lib/legal/docs";
 
 // SSR: sitemap строится на каждый запрос, чтобы новые персонажи и записи блога
 // попадали в индекс сразу после публикации.
@@ -19,6 +20,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/characters`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/blog`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/legal`, changeFrequency: "monthly", priority: 0.4 },
+    ...LEGAL_DOCS.map((d) => ({
+      url: `${SITE_URL}/legal/${d.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.3,
+    })),
+    { url: `${SITE_URL}/legal/withdraw`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/legal/report`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   const characterEntries: MetadataRoute.Sitemap = characters

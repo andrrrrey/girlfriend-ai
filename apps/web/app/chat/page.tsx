@@ -29,7 +29,9 @@ import {
   type Message,
   type Character,
   type PoseOptionsResponse,
+  legal,
 } from "../../lib/api";
+import SensitiveConsentModal from "../components/SensitiveConsentModal";
 import ChatPoseModal from "../components/ChatPoseModal";
 import PremiumPopup, { premiumPopupFromError, type PremiumLimitType } from "../components/PremiumPopup";
 import { useGeneration } from "../../context/generation";
@@ -47,6 +49,16 @@ const DEMO_MESSAGE_LIMIT = 20;
 
 function ChatPageInner() {
   const { user, loading } = useAuth();
+  // Явное согласие на чувствительные данные (GDPR ст. 9) до первой отправки в AI-чат.
+  // null — ещё не загружено; без согласия отправка открывает окно согласия.
+  const [sensitiveConsent, setSensitiveConsent] = useState<boolean | null>(null);
+  const [consentModalOpen, setConsentModalOpen] = useState(false);
+  const pendingVoiceRef = useRef<Blob | null>(null);
+  const handleVoiceSendRef = useRef<((blob: Blob) => void) | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    legal.getConsents().then((c) => setSensitiveConsent(c.sensitive)).catch(() => setSensitiveConsent(null));
+  }, [user]);
   const { t, lang } = useT();
   const { mode: activeContentMode } = useContentMode();
   const [chatSettings, setChatSettings] = useState<ChatSettings>({});
@@ -352,6 +364,12 @@ function ChatPageInner() {
   // applied right before the final JSX return instead.
 
   const handleDemoError = (err: string, code?: number, body?: any) => {
+    if (code === 403 && body?.error === "SENSITIVE_CONSENT_REQUIRED") {
+      setSensitiveConsent(false);
+      setConsentModalOpen(true);
+      if (activeChat) loadMessages(activeChat);
+      return;
+    }
     // Администратору показываем настоящую причину от сервера (ключ не задан,
     // провайдер недоступен и т.п.) — на бою иначе её не увидеть без логов.
     const adminDetail =
@@ -380,6 +398,10 @@ function ChatPageInner() {
 
   const handleSend = () => {
     if (!input.trim() || !activeChat || streaming) return;
+    if (sensitiveConsent === false) {
+      setConsentModalOpen(true);
+      return;
+    }
     const content = input.trim();
     setInput("");
     setDemoBanner(null);
@@ -651,6 +673,11 @@ function ChatPageInner() {
 
   const handleVoiceSend = (audioBlob: Blob) => {
     if (!activeChat) return;
+    if (sensitiveConsent === false) {
+      pendingVoiceRef.current = audioBlob;
+      setConsentModalOpen(true);
+      return;
+    }
 
     setStreaming(true);
     setStreamContent("");
@@ -692,6 +719,8 @@ function ChatPageInner() {
       user?.lang || undefined,
     );
   };
+  handleVoiceSendRef.current = handleVoiceSend;
+
 
   // ─── TTS playback ──────────────────────────────────────────────
 
@@ -952,7 +981,14 @@ function ChatPageInner() {
 .chat-center-inner { width: 100%; display: flex; flex-direction: column; height: calc(100vh - 46px); }
 .chat-header { display: flex; align-items: center; gap: 20px; padding: 20px 0 0 0; }
 .chat-header-avatar { width: 46px; height: 46px; border-radius: 8px; border: 1px solid #313131; background: #313131; }
-.chat-header-name { flex: 1; font-size: 24px; font-weight: 700; }
+.chat-header-name { flex: 1; font-size: 24px; font-weight: 700; display: flex; flex-direction: column; min-width: 0; }
+.chat-ai-label { font-size: 11px; font-weight: 500; color: #969696; letter-spacing: 0.01em; }
+.chat-ai-notice { align-self: center; max-width: 520px; text-align: center; font-size: 11px; line-height: 1.5; color: #7a7a7a;
+  border: 1px solid #252525; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
+.chat-ai-notice a { color: #f95bad; text-decoration: none; }
+.image-message { position: relative; }
+.ai-media-badge { position: absolute; left: 8px; bottom: 8px; padding: 2px 7px; border-radius: 999px; font-size: 10px;
+  font-weight: 600; color: #fff; background: rgba(0,0,0,0.65); pointer-events: none; }
 .chat-back-btn { display: none; }
 .chat-reset-btn { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; background: #1e1e1e; border: 1px solid #313131; border-radius: 6px; color: #fff; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; flex-shrink: 0; transition: border-color 0.2s; }
 .chat-reset-btn:hover:not(:disabled) { border-color: #f95bad; }
@@ -1222,6 +1258,7 @@ function ChatPageInner() {
               </div>
               <span className="chat-header-name">
                 {activeChatData?.character?.name || t("chat.chatFallback")}
+                <span className="chat-ai-label">AI character — fictional conversation.</span>
               </span>
               <button
                 className="chat-reset-btn"
@@ -1264,6 +1301,10 @@ function ChatPageInner() {
             )}
 
             <div ref={scrollRef} className="chat-messages">
+              <div className="chat-ai-notice" role="note">
+                You are chatting with an AI-generated fictional character. Responses may be inaccurate and are not
+                professional advice. <Link href="/legal/ai-transparency">AI Transparency Notice</Link>
+              </div>
               {messages.map((msg) => (
                 <div key={msg.id} className={`message-row ${msg.role === "user" ? "from-me-row" : "from-ai-row"}`}>
                   {msg.role !== "user" && charMsgAvatar}
@@ -1311,10 +1352,12 @@ function ChatPageInner() {
                           decoding="async"
                           onClick={() => setLightboxUrl(msg.mediaUrl!)}
                         />
+                        <span className="ai-media-badge" title="AI-generated content. Do not present it as an authentic recording of a real person.">AI-generated</span>
                       </div>
                     ) : msg.type === "video" && msg.mediaUrl ? (
                       <div className="message-bubble image-message">
                         <video src={msg.mediaUrl} className="chat-gen-image" controls playsInline preload="metadata" />
+                        <span className="ai-media-badge" title="AI-generated content. Do not present it as an authentic recording of a real person.">AI-generated</span>
                       </div>
                     ) : msg.type === "image" && !msg.mediaUrl ? (
                       <div className="message-bubble generating-indicator">
@@ -1801,6 +1844,24 @@ function ChatPageInner() {
           options={poseOptions}
           mode={inputMode === "video" ? "video" : "image"}
           imageStyle={activeCharImageStyle}
+        />
+      )}
+
+      {consentModalOpen && (
+        <SensitiveConsentModal
+          onEnabled={() => {
+            setSensitiveConsent(true);
+            setConsentModalOpen(false);
+            const blob = pendingVoiceRef.current;
+            pendingVoiceRef.current = null;
+            // Голосовое сообщение, записанное до согласия, отправляем сразу; текст остаётся в поле ввода.
+            if (blob) setTimeout(() => handleVoiceSendRef.current?.(blob), 0);
+            else chatInputRef.current?.focus();
+          }}
+          onClose={() => {
+            pendingVoiceRef.current = null;
+            setConsentModalOpen(false);
+          }}
         />
       )}
 

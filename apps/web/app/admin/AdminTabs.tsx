@@ -8,6 +8,7 @@ export type AdminTab =
   | "characters"
   | "users"
   | "reports"
+  | "withdrawals"
   | "gen-settings"
   | "generations"
   | "costs"
@@ -32,6 +33,7 @@ const TABS: { id: AdminTab; label: string; href: string }[] = [
   { id: "autochat", label: "Автопереписка", href: "/admin/autochat" },
   { id: "users", label: "Пользователи", href: "/admin/users" },
   { id: "reports", label: "Жалобы", href: "/admin/reports" },
+  { id: "withdrawals", label: "Отказы от договора", href: "/admin/withdrawals" },
   { id: "gen-settings", label: "Настройки генераций", href: "/admin/character-options" },
   { id: "generations", label: "Генерации", href: "/admin/generations" },
   { id: "costs", label: "Расходы", href: "/admin/costs" },

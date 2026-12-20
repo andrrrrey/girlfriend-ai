@@ -21,6 +21,7 @@ import {
   ConflictException,
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcrypt";
@@ -28,6 +29,7 @@ import { randomUUID } from "crypto";
 import { PrismaService } from "../prisma.service";
 import { EmailService } from "./email.service";
 import { AnalyticsService } from "../analytics/analytics.service";
+import { TERMS_VERSION } from "../legal/legal.constants";
 
 const BCRYPT_ROUNDS = 10;
 const REFRESH_TOKEN_TTL_DAYS = 30;
@@ -58,7 +60,12 @@ export class AuthService {
     password: string,
     isAdult?: boolean,
     lang?: string,
+    marketingOptIn?: boolean,
   ): Promise<{ message: string }> {
+    // Сервис только для взрослых: родитель не может разрешить доступ несовершеннолетнему.
+    if (isAdult === false) {
+      throw new ForbiddenException({ error: "ADULTS_ONLY", message: "VirtFlirt is available to adults (18+) only" });
+    }
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       throw new ConflictException("Email already registered");
@@ -71,8 +78,8 @@ export class AuthService {
       verificationTokenExpiresAt.getHours() + VERIFICATION_TOKEN_TTL_HOURS,
     );
 
-    // Несовершеннолетним (isAdult === false) форсим SFW-режим по умолчанию.
-    const adult = isAdult !== false;
+    const adult = true;
+    const now = new Date();
     const user = await this.prisma.user.create({
       data: {
         email,
@@ -83,6 +90,9 @@ export class AuthService {
         isAdult: adult,
         contentMode: adult ? "nsfw" : "sfw",
         ...(lang ? { lang } : {}),
+        termsAcceptedAt: now,
+        termsVersion: TERMS_VERSION,
+        marketingOptInAt: marketingOptIn ? now : null,
       },
     });
 

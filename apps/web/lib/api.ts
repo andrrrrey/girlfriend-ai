@@ -316,10 +316,19 @@ export const auth = {
    * @param {string} password - Пароль (минимум 6 символов)
    * @returns {Promise<TokenPair>} Пара токенов доступа
    */
-  async register(email: string, password: string, turnstileToken?: string, isAdult?: boolean): Promise<{ message: string }> {
+  async register(
+    email: string,
+    password: string,
+    turnstileToken?: string,
+    isAdult?: boolean,
+    marketingOptIn?: boolean,
+  ): Promise<{ message: string }> {
+    // acceptTerms: форма не отправляется без отмеченной галочки Terms of Service.
     return apiFetch<{ message: string }>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password, turnstileToken, isAdult, lang: currentUiLang() }),
+      body: JSON.stringify({
+        email, password, turnstileToken, isAdult, lang: currentUiLang(), acceptTerms: true, marketingOptIn: !!marketingOptIn,
+      }),
     });
   },
 
@@ -1192,6 +1201,12 @@ export interface AdminReport {
   targetId?: string | null;
   /** Медиа цели для short/image (подписанный url и автор). */
   target?: { type: string; url: string | null; author: { id: string; nickname: string | null } | null } | null;
+  /** Публичная форма /legal/report: report | intimate_image (срочно, 48 ч). */
+  kind?: string;
+  contentUrl?: string | null;
+  reporterName?: string | null;
+  reporterEmail?: string | null;
+  signature?: string | null;
 }
 
 export interface StoryImage {
@@ -3774,10 +3789,18 @@ export const payments = {
   },
 
   /** Создаёт оплату и возвращает ссылку провайдера (POST /payments/checkout). */
-  async checkout(productId: string, provider: PaymentProviderId): Promise<{ paymentId: string; redirectUrl: string }> {
+  async checkout(
+    productId: string,
+    provider: PaymentProviderId,
+    consents: { authorizeRecurring?: boolean } = {},
+  ): Promise<{ paymentId: string; redirectUrl: string }> {
+    // Вызывается только после отмеченных галочек: Terms/Billing и просьба о раннем начале услуги.
     return apiFetch(`/payments/checkout`, {
       method: "POST",
-      body: JSON.stringify({ productId, provider, acceptTerms: true }),
+      body: JSON.stringify({
+        productId, provider, acceptTerms: true, requestEarlyPerformance: true,
+        ...(consents.authorizeRecurring ? { authorizeRecurring: true } : {}),
+      }),
     });
   },
 
@@ -3926,5 +3949,70 @@ export const adminPayments = {
 
   async unblockUser(userId: string): Promise<void> {
     await apiFetch(`/admin/payments/users/${userId}/unblock`, { method: "POST" });
+  },
+};
+
+
+// ─── Юридические функции (/legal/*) ───────────────────────────
+
+export interface LegalConsents {
+  termsVersion: string | null;
+  termsAcceptedAt: string | null;
+  currentTermsVersion: string;
+  marketing: boolean;
+  /** Действующее явное согласие на обработку чувствительных данных в AI-чате. */
+  sensitive: boolean;
+  sensitiveConsentAt: string | null;
+  currentSensitiveVersion: string;
+}
+
+export interface WithdrawalReceipt {
+  caseRef: string;
+  receivedAt: string;
+  contractRef: string;
+  statement: string;
+  emailed: boolean;
+}
+
+export interface AdminWithdrawal {
+  id: string;
+  caseRef: string;
+  name: string;
+  email: string;
+  contractRef: string;
+  statement: string;
+  status: string;
+  adminNote: string | null;
+  receivedAt: string;
+  user: { id: string; email: string; nickname: string | null } | null;
+  payment: {
+    id: string; productTitle: string; amountMinor: number; currency: string; status: string; paidAt: string | null; provider: string;
+  } | null;
+}
+
+export const legal = {
+  async getConsents(): Promise<LegalConsents> {
+    return apiFetch(`/legal/consents`);
+  },
+  async updateConsents(data: { sensitive?: boolean; marketing?: boolean; acceptTerms?: true }): Promise<LegalConsents> {
+    return apiFetch(`/legal/consents`, { method: "POST", body: JSON.stringify(data) });
+  },
+  async withdraw(data: {
+    name: string; email: string; contractRef: string; statement: string; paymentId?: string; turnstileToken?: string;
+  }): Promise<WithdrawalReceipt> {
+    return apiFetch(`/legal/withdrawals`, { method: "POST", body: JSON.stringify(data) });
+  },
+  async report(data: {
+    kind: "report" | "intimate_image"; contentUrl: string; reasons: string[]; details?: string; name?: string;
+    email?: string; signature?: string; goodFaith?: boolean; turnstileToken?: string;
+  }): Promise<{ reference: string; receivedAt: string }> {
+    return apiFetch(`/legal/reports`, { method: "POST", body: JSON.stringify(data) });
+  },
+  async adminListWithdrawals(params: { status?: string } = {}): Promise<{ items: AdminWithdrawal[]; total: number }> {
+    const qs = params.status ? `?status=${encodeURIComponent(params.status)}` : "";
+    return apiFetch(`/admin/withdrawals${qs}`);
+  },
+  async adminUpdateWithdrawal(id: string, data: { status: string; adminNote?: string }): Promise<AdminWithdrawal> {
+    return apiFetch(`/admin/withdrawals/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(data) });
   },
 };

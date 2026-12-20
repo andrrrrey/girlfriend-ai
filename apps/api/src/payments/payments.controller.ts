@@ -61,7 +61,7 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard)
   @Post("checkout")
   async checkout(@Req() req: any, @Body() dto: CreateCheckoutDto) {
-    return this.payments.createCheckout(req.user.id, dto.productId, dto.provider);
+    return this.payments.createCheckout(req.user.id, dto.productId, dto.provider, { authorizeRecurring: dto.authorizeRecurring });
   }
 
   @ApiBearerAuth()

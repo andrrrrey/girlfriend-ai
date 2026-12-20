@@ -411,7 +411,12 @@ function navButtons(prev: number | null, next: number | "submit") {
     ? `<div class="btn-bring-to-life disabled" id="btn-submit">${tr("create.bringToLife")}</div>`
     : `<div class="btn-continue" data-goto="${next}">${tr("create.continue")}</div>`;
   const back = prev === null ? "" : `<div class="btn-cancel" data-goto="${prev}">${tr("common.back")}</div>`;
-  return `<div class="buttons-row">${back}${right}</div>`;
+  // Персонаж пользователя публикуется в общей галерее (isPublic по умолчанию) —
+  // предупреждение перед публикацией (Internal Review, Part V, п. 13).
+  const publishNotice = next === "submit"
+    ? `<p class="publish-notice">Publishing this character to the public gallery: other users may see and interact with publicly shared content. Deleting your account does not automatically remove published material. You may request removal in accordance with applicable rights. See the <a href="/legal/acceptable-use" target="_blank">Acceptable Use Policy</a> and <a href="/legal/community-guidelines" target="_blank">Community Guidelines</a>.</p>`
+    : "";
+  return `${publishNotice}<div class="buttons-row">${back}${right}</div>`;
 }
 
 /* ── Stage HTML ───────────────────────────────── */

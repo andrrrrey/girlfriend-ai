@@ -55,6 +55,9 @@ export default function SharePage() {
             )}
           </div>
 
+          <p style={{ margin: "10px 0 0", fontSize: 12, color: "#969696" }}>
+            AI-generated content. Do not present it as an authentic recording of a real person.
+          </p>
           {prompt && <p style={s.prompt}>{prompt}</p>}
 
           <div style={s.footer}>

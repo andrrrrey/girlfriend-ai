@@ -67,7 +67,12 @@ export class PaymentsService {
     return { products, providers };
   }
 
-  async createCheckout(userId: string, productId: string, providerId: PaymentProviderId) {
+  async createCheckout(
+    userId: string,
+    productId: string,
+    providerId: PaymentProviderId,
+    consents: { authorizeRecurring?: boolean } = {},
+  ) {
     const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null } });
     if (!user) throw new NotFoundException("User not found");
     if (user.isDemo) throw new ForbiddenException({ error: "PAYMENTS_DEMO_USER", message: "Register to make purchases" });
@@ -90,6 +95,13 @@ export class PaymentsService {
       }
     }
 
+    // Автопродление есть только у карточной подписки (UpGate RECURRING); крипто-оплата
+    // Premium разовая. Для регулярных списаний нужно отдельное явное согласие.
+    const recurring = product.kind === "premium" && providerId === "upgate";
+    if (recurring && consents.authorizeRecurring !== true) {
+      throw new BadRequestException({ error: "RECURRING_AUTH_REQUIRED", message: "Authorise recurring charges to subscribe" });
+    }
+
     const recent = await this.prisma.payment.count({
       where: { userId, createdAt: { gt: new Date(Date.now() - 60 * 60_000) } },
     });
@@ -109,6 +121,8 @@ export class PaymentsService {
         credits: product.credits,
         periodDays: product.periodDays,
         termsAcceptedAt: new Date(),
+        earlyPerformanceRequestedAt: new Date(),
+        recurringAuthorizedAt: recurring ? new Date() : null,
       },
     });
 
