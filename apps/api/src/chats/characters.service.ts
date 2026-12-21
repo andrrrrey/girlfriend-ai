@@ -86,6 +86,8 @@ export class CharactersService {
       childhoodMemory: dto.childhoodMemory,
       lifeStory: dto.lifeStory,
       phobias: dto.phobias,
+      customAppearance: dto.customAppearance,
+      customFace: dto.customFace,
       // identity-промпт, seed и чекпоинт показанного аватара — для совпадения
       // образа и модели при последующей генерации картинок персонажа.
       avatarPrompt: dto.avatarPrompt,

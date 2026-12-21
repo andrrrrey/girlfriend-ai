@@ -80,6 +80,9 @@ export type ChatMediaTarget = {
   spec?: Prisma.InputJsonObject;
 };
 
+/** Медиа без персонажа или с персонажем, не скрытым модератором. */
+const VISIBLE_CHARACTER = { OR: [{ characterId: null }, { character: { hiddenAt: null } }] };
+
 @Injectable()
 export class GenerationService {
   private readonly logger = new Logger(GenerationService.name);
@@ -188,14 +191,17 @@ export class GenerationService {
 
   /** Краткая карточка персонажа для галереи/рилсов (кнопки «Написать»/«Сгенерировать»). */
   private async characterCard(
-    c: { id: string; name: string; avatarUrl: string | null; tags: string[]; personality: unknown; deletedAt: Date | null; isPublic: boolean; createdBy: string | null } | null | undefined,
+    c: { id: string; name: string; avatarUrl: string | null; tags: string[]; personality: unknown; deletedAt: Date | null; hiddenAt: Date | null; isPublic: boolean; createdBy: string | null } | null | undefined,
     viewerId?: string,
   ) {
-    if (!c || c.deletedAt) return null;
+    if (!c || c.deletedAt || c.hiddenAt) return null;
     // Приватного персонажа показываем только его создателю.
     if (!c.isPublic && (!viewerId || c.createdBy !== viewerId)) return null;
     const p = (c.personality && typeof c.personality === "object" ? c.personality : {}) as Record<string, unknown>;
-    const desc = (typeof p["description"] === "string" ? p["description"] : typeof p["bio"] === "string" ? p["bio"] : "") as string;
+    const seo = (p["seo"] && typeof p["seo"] === "object" ? p["seo"] : {}) as Record<string, unknown>;
+    // Карточка в галерее короткая: сначала специально написанный короткий текст.
+    const desc = [p["shortDescription"], seo["short"], p["description"], p["bio"], seo["bio"]]
+      .find((x): x is string => typeof x === "string" && !!x.trim()) ?? "";
     return {
       id: c.id,
       name: c.name,
@@ -413,7 +419,7 @@ export class GenerationService {
 
   async getJobStatus(jobId: string, userId: string) {
     const job = await this.prisma.aiJob.findFirst({
-      where: { id: jobId, userId },
+      where: { id: jobId, userId, hiddenAt: null },
     });
 
     if (!job) return null;
@@ -431,10 +437,10 @@ export class GenerationService {
   /** Публично возвращает один завершённый медиа-элемент (image|video) по id — для шеринга. */
   async getPublicJob(jobId: string) {
     const job = await this.prisma.aiJob.findFirst({
-      where: { id: jobId, status: "completed", type: { in: ["image", "video"] } },
+      where: { id: jobId, status: "completed", type: { in: ["image", "video"] }, hiddenAt: null, ...VISIBLE_CHARACTER },
       include: {
         user: { select: { id: true, nickname: true, avatarUrl: true } },
-        character: { select: { id: true, name: true, avatarUrl: true, tags: true, personality: true, deletedAt: true, isPublic: true, createdBy: true } },
+        character: { select: { id: true, name: true, avatarUrl: true, tags: true, personality: true, deletedAt: true, hiddenAt: true, isPublic: true, createdBy: true } },
       },
     });
 
@@ -458,7 +464,7 @@ export class GenerationService {
    */
   async getDownload(jobId: string, opts: { userId?: string; watermark: boolean }) {
     const job = await this.prisma.aiJob.findFirst({
-      where: { id: jobId, status: "completed", type: { in: ["image", "video"] } },
+      where: { id: jobId, status: "completed", type: { in: ["image", "video"] }, hiddenAt: null },
       select: { id: true, type: true, output: true, userId: true, endUserId: true },
     });
     if (!job) return null;
@@ -748,9 +754,10 @@ export class GenerationService {
   }
 
   async getHistory(userId: string, type?: string) {
-    const where: { userId: string; status: string; type?: string | { in: string[] } } = {
+    const where: { userId: string; status: string; hiddenAt: null; type?: string | { in: string[] } } = {
       userId,
       status: "completed",
+      hiddenAt: null,
     };
     if (type && (type === "image" || type === "video")) {
       where.type = type;
@@ -763,7 +770,7 @@ export class GenerationService {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 60,
       include: {
-        character: { select: { id: true, name: true, avatarUrl: true, tags: true, personality: true, deletedAt: true, isPublic: true, createdBy: true } },
+        character: { select: { id: true, name: true, avatarUrl: true, tags: true, personality: true, deletedAt: true, hiddenAt: true, isPublic: true, createdBy: true } },
       },
     });
     const jobs = dedupeHistoryJobs(fetched).slice(0, 50);
@@ -797,6 +804,8 @@ export class GenerationService {
       type: typeFilter,
       // Медиа клиентов бота владельца (RESELLER) не показываются ни владельцу, ни в ленте.
       endUserId: null,
+      // Скрытое модератором.
+      hiddenAt: null,
     };
     if (userId) {
       where["userId"] = userId;
@@ -812,7 +821,8 @@ export class GenerationService {
       where["nsfw"] = true;
     }
 
-    const andConditions: Record<string, unknown>[] = [];
+    // Вместе с персонажем, скрытым модератором, из ленты уходят и его фото/видео.
+    const andConditions: Record<string, unknown>[] = [VISIBLE_CHARACTER];
     if (gender) {
       andConditions.push({ input: { path: ["prompt"], string_contains: gender.toLowerCase() } });
     }
@@ -849,7 +859,7 @@ export class GenerationService {
         skip,
         include: {
           user: { select: { id: true, nickname: true, avatarUrl: true } },
-          character: { select: { id: true, name: true, avatarUrl: true, tags: true, personality: true, deletedAt: true, isPublic: true, createdBy: true } },
+          character: { select: { id: true, name: true, avatarUrl: true, tags: true, personality: true, deletedAt: true, hiddenAt: true, isPublic: true, createdBy: true } },
         },
       }),
       this.prisma.aiJob.count({ where: countWhere }),
@@ -879,7 +889,7 @@ export class GenerationService {
     // Фиксированный словарь тегов; считаем, сколько свежих работ под каждый
     // подходит, и отдаём только непустые (по убыванию популярности).
     const jobs = await this.prisma.aiJob.findMany({
-      where: { status: "completed", type: { in: ["image", "video"] }, cachedFrom: null, endUserId: null },
+      where: { status: "completed", type: { in: ["image", "video"] }, cachedFrom: null, endUserId: null, hiddenAt: null, ...VISIBLE_CHARACTER },
       select: { input: true },
       take: 1000,
       orderBy: { createdAt: "desc" },
@@ -890,7 +900,7 @@ export class GenerationService {
       .filter((p): p is string => !!p);
 
     return GALLERY_TAGS
-      .map((def) => ({ tag: def.key, count: prompts.filter((p) => promptMatchesTag(p, def)).length }))
+      .map((def) => ({ tag: def.key, group: def.group ?? "features", count: prompts.filter((p) => promptMatchesTag(p, def)).length }))
       .filter((t) => t.count > 0)
       .sort((a, b) => b.count - a.count);
   }

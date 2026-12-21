@@ -24,17 +24,33 @@ import { CheckoutModal, CreditPackGrid, PaymentsStyles, TOKEN_RULES_TEXT, format
 /** Предупреждаем о конце Premium без автопродления за столько дней. */
 const EXPIRY_WARNING_DAYS = 7;
 
-/** pro/free: число, «∞» или true/false (есть/нет функции). */
-const FEATURES: { icon: IconName; labelKey: TKey; free: string | boolean; pro: string | boolean }[] = [
-  { icon: "chat",   labelKey: "profile.featMessages",      free: "10",  pro: "∞" },
-  { icon: "image",  labelKey: "profile.featImages",        free: "10",  pro: "∞" },
-  { icon: "video",  labelKey: "profile.featVideo",         free: false, pro: true },
-  { icon: "heart",  labelKey: "profile.featRelationships", free: "1",   pro: "∞" },
-  { icon: "star",   labelKey: "profile.featPremiumChars",  free: false, pro: true },
-  { icon: "masks",  labelKey: "profile.featPersonas",      free: false, pro: true },
-  { icon: "camera", labelKey: "profile.featNsfw",          free: false, pro: true },
-  { icon: "zap",    labelKey: "profile.featPriority",      free: false, pro: true },
+/**
+ * Что на самом деле отличает тарифы. free/premium: число, «∞» или true/false.
+ * Источники: лимиты — FREE_LIMITS в apps/api/src/demo/demo.service.ts; форматы,
+ * количество и «фото в видео» — generation/page.tsx; водяной знак —
+ * generation.controller.ts (download); главы — games.service.ts (hasFullAccess).
+ * Меняете правило там — обновите строку здесь.
+ */
+const FEATURES: { icon: IconName; labelKey: TKey; free: string | boolean; premium: string | boolean }[] = [
+  { icon: "heart",  labelKey: "profile.featCharacters",  free: "1",   premium: "∞" },
+  { icon: "chat",   labelKey: "profile.featChats",       free: "3",   premium: "∞" },
+  { icon: "chat",   labelKey: "profile.featMessages",    free: "20",  premium: "∞" },
+  { icon: "image",  labelKey: "profile.featImages",      free: "2",   premium: "∞" },
+  { icon: "video",  labelKey: "profile.featVideos",      free: "1",   premium: "∞" },
+  { icon: "camera", labelKey: "profile.featFormats",     free: false, premium: true },
+  { icon: "image",  labelKey: "profile.featBatch",       free: false, premium: true },
+  { icon: "video",  labelKey: "profile.featImg2Vid",     free: false, premium: true },
+  { icon: "star",   labelKey: "profile.featNoWatermark", free: false, premium: true },
+  { icon: "masks",  labelKey: "profile.featGames",       free: false, premium: true },
 ];
+
+function PlanCell({ value }: { value: string | boolean }) {
+  return (
+    <div className="pp-cmp-cell">
+      {value === true ? <IcoCheckCircle /> : value === false ? <IcoXCircle /> : <span className="pp-cmp-val">{value}</span>}
+    </div>
+  );
+}
 
 function IcoDiamond() {
   return (
@@ -121,7 +137,7 @@ export const SUBSCRIPTION_CSS = `
   font-size: 14px; font-weight: 500; font-family: var(--font-main); color: #fff;
 }
 .pp-sub-right { flex: 1; min-width: 0; }
-.pp-feat-table { display: grid; grid-template-columns: 1fr 76px; gap: 6px; }
+.pp-feat-table { display: grid; grid-template-columns: 1fr 64px 76px; gap: 6px; }
 .pp-feat-card {
   background: #252525; border: 1px solid #313131; border-radius: 4px;
   padding: 10px 12px; display: flex; gap: 10px; align-items: center;
@@ -136,6 +152,8 @@ export const SUBSCRIPTION_CSS = `
   background: #1e1e1e; border: 1px solid #313131; border-radius: 4px;
   display: flex; align-items: center; justify-content: center;
 }
+.pp-cmp-head { text-align: center; font-size: 12px; font-weight: 700; font-family: var(--font-main); color: #969696; }
+.pp-cmp-head.premium { color: #f95bad; }
 .pp-cmp-val { font-size: 12px; font-weight: 500; font-family: var(--font-main); color: #d0d0d0; }
 @media (max-width: 768px) {
   .pp-sub { flex-direction: column; }
@@ -287,18 +305,21 @@ export default function SubscriptionBlock() {
 
         <div className="pp-sub-right">
           <div className="pp-feat-table">
+            <div />
+            <div className="pp-cmp-head">{t("profile.freePlan")}</div>
+            <div className="pp-cmp-head premium">{t("profile.proPlan")}</div>
             {FEATURES.map((f) => (
               <React.Fragment key={f.labelKey}>
-                <div className="pp-feat-card" key={`${f.labelKey}-card`}>
+                <div className="pp-feat-card">
                   <div className="pp-feat-ico"><Icon name={f.icon} size={16} /></div>
                   {t(f.labelKey)}
                 </div>
-                <div className="pp-cmp-cell" key={`${f.labelKey}-cmp`}>
-                  {f.pro === true ? <IcoCheckCircle /> : f.pro === false ? <IcoXCircle /> : <span className="pp-cmp-val">{f.pro}</span>}
-                </div>
+                <PlanCell value={f.free} />
+                <PlanCell value={f.premium} />
               </React.Fragment>
             ))}
           </div>
+          <div className="pay-muted" style={{ marginTop: 10 }}>{t("profile.planNote")}</div>
         </div>
       </div>
 

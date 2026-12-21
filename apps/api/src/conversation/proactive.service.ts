@@ -270,7 +270,7 @@ export class ProactiveService implements OnModuleInit {
   /** Планировщик: созревшие диалоги → проверки политики → событие в outbox. */
   async tick(now = new Date()): Promise<number> {
     const due = await this.prisma.chatSession.findMany({
-      where: { nextProactiveAt: { lte: now }, proactiveEnabled: true, deletedAt: null },
+      where: { nextProactiveAt: { lte: now }, proactiveEnabled: true, deletedAt: null, character: { hiddenAt: null } },
       orderBy: { nextProactiveAt: "asc" },
       take: TICK_BATCH,
       select: {

@@ -1,15 +1,16 @@
 "use client";
 
 import { styleFilterOptions } from "../../lib/styles";
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useAuth } from "../../context/auth";
 import { styleFilterValue, useApplyPreferences } from "../../lib/preferences";
+import FilterGroups from "../components/FilterGroups";
+import { galleryFilterSections } from "../../lib/characterFilters";
 import { getPublicGallery, getGalleryTags, likes, resizedMediaUrl, downloadJob } from "../../lib/api";
 import { useRouter } from "next/navigation";
 import type { GalleryItem } from "../../lib/api";
 import AuthRequiredOverlay from "../components/AuthRequiredOverlay";
 import FilterDropdown from "../components/FilterDropdown";
-import ScrollableTagsRow from "../components/ScrollableTagsRow";
 import LikeButton from "../components/LikeButton";
 import ShareModal from "../components/ShareModal";
 import ReportModal from "../components/ReportModal";
@@ -112,13 +113,6 @@ const PAGE_CSS = `
     height: 100%;
     object-fit: cover;
   }
-  .g-card-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, rgba(9,9,9,0) 50%, rgba(9,9,9,0.75) 100%);
-    border-radius: 8px;
-  }
-
   .g-card-type-badge {
     position: absolute;
     top: 8px;
@@ -145,9 +139,9 @@ const PAGE_CSS = `
     top: 0;
     width: 100%;
     height: 100%;
-    background: rgba(9,9,9,0.75);
-    backdrop-filter: blur(2px);
-    border: 0.8px solid rgba(228,0,120,0.2);
+    /* Фото при наведении не темнеет: подложка только у самих подписей и кнопок. */
+    background: none;
+    border: 1px solid transparent;
     border-radius: 8px;
     overflow: hidden;
     display: flex;
@@ -176,6 +170,10 @@ const PAGE_CSS = `
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    padding: 5px 8px;
+    margin: 0;
+    border-radius: 6px;
+    background: rgba(9,9,9,0.6);
   }
   .g-hover-actions {
     display: flex;
@@ -202,7 +200,7 @@ const PAGE_CSS = `
     background: linear-gradient(90deg, #f95bad, #ff0084);
   }
   .g-hover-btn.secondary {
-    background: rgba(48,39,43,0.6);
+    background: rgba(48,39,43,0.85);
     border: 1px solid rgba(255,255,255,0.12);
   }
 
@@ -340,9 +338,10 @@ const PAGE_CSS = `
     font-size: 12px;
     font-weight: 600;
   }
-  .g-hover-char-actions { display: flex; gap: 6px; margin-bottom: 6px; }
-  .g-hover-char-actions .g-hover-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g-hover-char-name { font-size: 12px; font-weight: 700; color: #fff; margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+  .g-hover-char-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  /* Не помещаются в ряд (узкая карточка, длинный перевод) — встают друг под друга, а не обрезаются. */
+  .g-hover-char-actions .g-hover-btn { flex: 1 1 auto; padding: 0 8px; }
+  .g-hover-char-name { font-size: 12px; font-weight: 700; color: #fff; margin: 0; padding: 4px 8px 4px 5px; border-radius: 6px; background: rgba(9,9,9,0.6); max-width: 100%; display: flex; align-items: center; gap: 6px; }
   .g-hover-char-name img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
   .g-lightbox-actions {
     position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%);
@@ -359,7 +358,7 @@ const PAGE_CSS = `
   .g-lightbox-action:disabled { opacity: 0.6; cursor: default; }
   .g-hover-panel { cursor: pointer; }
   .g-hover-btn.icon { flex: 0 0 28px; }
-  .g-hover-btn.icon:hover { background: rgba(227,100,102,0.35); }
+  .g-hover-btn.icon:hover { background: rgba(249,91,173,0.35); }
 
   @media (max-width: 768px) {
     .gallery-content { padding: 16px 16px 40px; gap: 14px; }
@@ -372,7 +371,31 @@ const PAGE_CSS = `
   }
 `;
 
-function GalleryCard({ item, onOpen, onShare, onReport, onDownload, likeStatus }: { item: GalleryItem; onOpen: (item: GalleryItem) => void; onShare: (item: GalleryItem) => void; onReport: (item: GalleryItem) => void; onDownload: (item: GalleryItem) => void; likeStatus?: { liked: boolean; count: number } }) {
+/**
+ * Видео в карточке. Во вкладке «Видео» ролики крутятся по кругу без звука; чтобы
+ * браузер не декодировал всю ленту сразу, играют только те, что видны на экране.
+ */
+function GalleryVideo({ src, autoPlay }: { src: string; autoPlay: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !autoPlay) return;
+    // React не всегда проставляет атрибут muted, а без него браузер запрещает автозапуск.
+    v.muted = true;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) v.play().catch(() => undefined);
+      else v.pause();
+    }, { threshold: 0.15 });
+    io.observe(v);
+    return () => { io.disconnect(); v.pause(); };
+  }, [src, autoPlay]);
+  return (
+    <video ref={ref} className="g-card-thumb" src={src} muted loop preload="metadata" playsInline
+      onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = "none"; }} />
+  );
+}
+
+function GalleryCard({ item, onOpen, onShare, onReport, onDownload, likeStatus, autoPlayVideo }: { autoPlayVideo?: boolean; item: GalleryItem; onOpen: (item: GalleryItem) => void; onShare: (item: GalleryItem) => void; onReport: (item: GalleryItem) => void; onDownload: (item: GalleryItem) => void; likeStatus?: { liked: boolean; count: number } }) {
   const { t } = useT();
   const router = useRouter();
   const character = item.character;
@@ -409,12 +432,11 @@ function GalleryCard({ item, onOpen, onShare, onReport, onDownload, likeStatus }
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="8" cy="8" r="6"/><path d="M6 5l5 3-5 3V5z" fill="currentColor" stroke="none"/></svg>
             {t("gallery.view")}
           </button>
-          <button className="g-hover-btn secondary" onClick={(e) => {
+          <button className="g-hover-btn secondary icon" title={t("gallery.share")} aria-label={t("gallery.share")} onClick={(e) => {
             e.stopPropagation();
             onShare(item);
           }}>
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="12" cy="3" r="1.5" stroke="#fff" strokeWidth="1.2"/><circle cx="4" cy="8" r="1.5" stroke="#fff" strokeWidth="1.2"/><circle cx="12" cy="13" r="1.5" stroke="#fff" strokeWidth="1.2"/><path d="M5.5 9l5 3M10.5 4.5l-5 3" stroke="#fff" strokeWidth="1.2" strokeLinecap="round"/></svg>
-            {t("gallery.share")}
           </button>
           <button
             className="g-hover-btn secondary icon"
@@ -445,8 +467,7 @@ function GalleryCard({ item, onOpen, onShare, onReport, onDownload, likeStatus }
       <div className="g-card" onClick={() => { if (url) onOpen(item); }}>
         {url ? (
           isVideo ? (
-            <video className="g-card-thumb" src={url} muted loop preload="metadata" playsInline
-              onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = "none"; }} />
+            <GalleryVideo src={url} autoPlay={!!autoPlayVideo} />
           ) : (
             <img className="g-card-thumb" src={resizedMediaUrl(url, { w: 400 }) ?? url} alt="" loading="lazy" decoding="async"
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
@@ -456,7 +477,6 @@ function GalleryCard({ item, onOpen, onShare, onReport, onDownload, likeStatus }
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
           </div>
         )}
-        <div className="g-card-overlay" />
         <div className="g-card-type-badge">
           {isVideo ? (
             <svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M2 5a2 2 0 012-2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V5z" stroke="#fff" strokeWidth="1.2"/><path d="M12 6.5l3-2v7l-3-2V6.5z" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round"/></svg>
@@ -489,7 +509,9 @@ export default function GalleryPage() {
   const [activeTab, setActiveTab] = useState("all");
   const [style, setStyle] = useState("");
   const [sortBy, setSortBy] = useState("newest");
-  const [tags, setTags] = useState<string[]>([]);
+  const [tagGroups, setTagGroups] = useState<{ tag: string; group: string; count: number }[]>([]);
+  const tags = useMemo(() => tagGroups.map((x) => x.tag), [tagGroups]);
+  const filterSections = galleryFilterSections(tagGroups, t);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   // Предпочтения профиля: стиль — фильтр по умолчанию (теги профиля — теги
   // персонажей, у галереи свой словарь, поэтому берём только совпадающие).
@@ -588,8 +610,8 @@ export default function GalleryPage() {
   useEffect(() => {
     if (loading) return;
     getGalleryTags()
-      .then((data) => setTags(data.map((t) => t.tag)))
-      .catch(() => setTags([]));
+      .then(setTagGroups)
+      .catch(() => setTagGroups([]));
   }, [loading]);
 
   const openLightbox = (item: GalleryItem) => {
@@ -694,23 +716,12 @@ export default function GalleryPage() {
           <FilterDropdown label={t("filter.sortBy")} value={sortBy} options={SORT_OPTIONS} onChange={setSortBy} />
         </div>
 
-        {tags.length > 0 && (
-          <ScrollableTagsRow
-            tags={tags}
-            selectedTags={selectedTags}
-            layout="rows"
-            formatLabel={(tag) => t(`galleryTag.${tag}` as TKey)}
-            onTagToggle={(tag) => {
-              if (tag === "__ALL__") {
-                setSelectedTags([]);
-              } else {
-                setSelectedTags((prev) =>
-                  prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-                );
-              }
-            }}
-          />
-        )}
+        <FilterGroups
+          sections={filterSections}
+          isSelected={(v) => selectedTags.includes(v)}
+          onToggle={(tag) => setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]))}
+          onReset={() => setSelectedTags([])}
+        />
 
         <div className="gallery-grid">
           {fetching ? (
@@ -728,7 +739,7 @@ export default function GalleryPage() {
             </div>
           ) : (
             items.map((item) => (
-              <GalleryCard key={item.jobId} item={item} onOpen={openLightbox} onShare={setShareItem} onReport={setReportItem} onDownload={handleDownload} likeStatus={likeStatuses[item.jobId]} />
+              <GalleryCard key={item.jobId} item={item} onOpen={openLightbox} onShare={setShareItem} onReport={setReportItem} onDownload={handleDownload} likeStatus={likeStatuses[item.jobId]} autoPlayVideo={activeTab === "video"} />
             ))
           )}
           {loadingMore && Array.from({ length: 4 }).map((_, i) => (

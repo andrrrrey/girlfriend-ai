@@ -73,7 +73,7 @@ export class ChatsService {
   async createChat(userId: string, characterId: string, title?: string) {
     // Проверяем что персонаж существует и не удалён (deletedAt: null)
     const character = await this.prisma.character.findFirst({
-      where: { id: characterId, deletedAt: null },
+      where: { id: characterId, deletedAt: null, hiddenAt: null },
     });
     if (!character) throw new NotFoundException("Character not found");
 
@@ -108,7 +108,7 @@ export class ChatsService {
     // Запрашиваем limit+1 чтобы определить есть ли следующая страница
     const chats = await this.prisma.chatSession.findMany({
       // Только активные (не мягко удалённые); диалоги клиентов бота владельца (RESELLER) скрыты.
-      where: { userId, deletedAt: null, hiddenFromOwner: false },
+      where: { userId, deletedAt: null, hiddenFromOwner: false, character: { hiddenAt: null } },
       orderBy: { lastMessageAt: { sort: "desc", nulls: "last" } },
       take: limit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}), // Cursor-based pagination
@@ -171,7 +171,8 @@ export class ChatsService {
    */
   async getChat(chatId: string, userId: string, opts: { includeHidden?: boolean } = {}) {
     const chat = await this.prisma.chatSession.findFirst({
-      where: { id: chatId, deletedAt: null },
+      // Чат со скрытым модератором персонажем недоступен, пока персонажа не вернут.
+      where: { id: chatId, deletedAt: null, character: { hiddenAt: null } },
       include: {
         character: {
           // systemPrompt нужен для AI-запросов; voiceId — для TTS
@@ -283,7 +284,7 @@ export class ChatsService {
     await this.getChat(chatId, userId); // Проверяем доступ к чату
 
     const messages = await this.prisma.message.findMany({
-      where: { chatSessionId: chatId, deletedAt: null },
+      where: { chatSessionId: chatId, deletedAt: null, hiddenAt: null },
       orderBy: { seq: "desc" }, // DESC для cursor-пагинации
       take: limit + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -382,7 +383,7 @@ export class ChatsService {
   async getMessage(messageId: string, chatId: string, userId: string) {
     await this.getChat(chatId, userId);
     const message = await this.prisma.message.findFirst({
-      where: { id: messageId, chatSessionId: chatId, deletedAt: null },
+      where: { id: messageId, chatSessionId: chatId, deletedAt: null, hiddenAt: null },
     });
     if (!message) throw new NotFoundException("Message not found");
     return message;
@@ -474,7 +475,7 @@ export class ChatsService {
   async getGallery(chatId: string, userId: string) {
     const chat = await this.getChat(chatId, userId);
     return this.prisma.message.findMany({
-      where: { chatSessionId: chat.id, type: "image", mediaUrl: { not: null }, inGallery: true },
+      where: { chatSessionId: chat.id, type: "image", mediaUrl: { not: null }, inGallery: true, hiddenAt: null },
       orderBy: { createdAt: "asc" },
       select: { id: true, content: true, mediaUrl: true, createdAt: true },
     });

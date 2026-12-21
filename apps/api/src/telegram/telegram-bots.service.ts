@@ -269,7 +269,7 @@ export class TelegramBotsService {
   private async assertCharacter(characterId: string, userId: string): Promise<void> {
     const character = UUID_RE.test(characterId)
       ? await this.prisma.character.findFirst({
-          where: { id: characterId, deletedAt: null },
+          where: { id: characterId, deletedAt: null, hiddenAt: null },
           select: { createdBy: true, isPublic: true },
         })
       : null;

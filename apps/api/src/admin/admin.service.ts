@@ -524,7 +524,7 @@ export class AdminService {
    * @param id                    — UUID пользователя.
    * @param data                  — поля для обновления.
    * @param data.subscription     — новый тип подписки (`"free"` или `"paid"`).
-   * @param data.role             — новая роль (`"user"` или `"admin"`).
+   * @param data.role             — новая роль (`"user"`, `"moderator"` или `"admin"`).
    * @returns Обновлённый объект пользователя с полями из `USER_SELECT`.
    * @throws {NotFoundException} Если пользователь с указанным `id` не найден.
    */

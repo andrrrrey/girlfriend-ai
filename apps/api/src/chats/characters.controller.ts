@@ -6,41 +6,12 @@ import { CharactersService } from "./characters.service";
 import { CreateUserCharacterDto } from "./dto/create-user-character.dto";
 import { ensureCharacterSeo } from "./character-seo";
 import { parseAgeRange } from "./character-filters";
-import { S3Service } from "../s3/s3.service";
-import { loadEnv } from "@repo/config";
+import { FACET_FIELDS, buildFacetGroups, matchesFacets, type FacetRow } from "./character-facets";
+import { aiJobOutputUrl, aiJobUrlToClient } from "../common/media-url";
 import { Prisma } from "@prisma/client";
-
-const env = loadEnv();
 
 /** Проверка, что строка — UUID (а не SEO-slug). */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * URL результата генерации (AiJob.output.url хранится как прямой публичный S3
- * URL) → клиентский путь через media-прокси, как у Message.mediaUrl. Так сторис
- * одинаково отображает картинки из чатов и из раздела «Генерация».
- */
-function aiJobUrlToClient(url: string | null | undefined): string | null {
-  if (!url) return null;
-  if (url.startsWith("/api-proxy") || url.startsWith("/media")) return url;
-  const publicBase = env.S3_PUBLIC_URL || env.S3_ENDPOINT;
-  if (publicBase) {
-    const key = S3Service.extractKeyFromUrl(url, publicBase, env.S3_BUCKET ?? "media");
-    if (key) return `/api-proxy/media/stream?key=${encodeURIComponent(key)}`;
-  }
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return `/api-proxy/media/proxy?url=${encodeURIComponent(url)}`;
-  }
-  return url;
-}
-
-/** Достаёт url из AiJob.output (Json). */
-function aiJobOutputUrl(output: unknown): string | null {
-  if (output && typeof output === "object" && typeof (output as Record<string, unknown>).url === "string") {
-    return (output as Record<string, string>).url;
-  }
-  return null;
-}
 
 /** Сколько картинок листается на карточке персонажа (аватар + последние генерации). */
 const PREVIEW_IMAGES = 3;
@@ -67,7 +38,7 @@ export class CharactersController {
     @Query("mode") mode?: string,
     @Query("ageRange") ageRange?: string,
   ) {
-    const where: Prisma.CharacterWhereInput = { deletedAt: null };
+    const where: Prisma.CharacterWhereInput = { deletedAt: null, hiddenAt: null };
 
     // Режим контента задаёт класс контента: SFW → только nsfw=false,
     // NSFW → только nsfw=true. Без режима (SSR/без параметра) не фильтруем.
@@ -105,6 +76,12 @@ export class CharactersController {
           AND (personality->>'age')::int BETWEEN ${ages.min} AND ${ages.max}`);
       jsonFilters.push({ id: { in: rows.map((r) => r.id) } });
     }
+    // Фильтры каталога: «группа:значение» — ИЛИ внутри группы, И между группами.
+    const selectedFacets = (tags ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 50);
+    if (selectedFacets.length > 0) {
+      const rows = await this.facetRows(mode);
+      jsonFilters.push({ id: { in: rows.filter((r) => matchesFacets(r, selectedFacets)).map((r) => r.id) } });
+    }
     if (jsonFilters.length > 0) {
       where.AND = jsonFilters;
     }
@@ -115,13 +92,6 @@ export class CharactersController {
       where.createdBy = null;
     } else if (createdBy === "community") {
       where.createdBy = { not: null };
-    }
-
-    if (tags) {
-      const tagList = tags.split(",").filter(Boolean);
-      if (tagList.length > 0) {
-        where.tags = { hasSome: tagList };
-      }
     }
 
     let orderBy: Prisma.CharacterOrderByWithRelationInput = { createdAt: "desc" };
@@ -200,7 +170,7 @@ export class CharactersController {
             FROM messages m
             JOIN chat_sessions s ON s.id = m.chat_session_id
             WHERE s.character_id = c.id AND s.deleted_at IS NULL AND s.hidden_from_owner = false
-              AND m.type = 'image' AND m.media_url IS NOT NULL AND m.in_gallery = true AND m.deleted_at IS NULL
+              AND m.type = 'image' AND m.media_url IS NOT NULL AND m.in_gallery = true AND m.deleted_at IS NULL AND m.hidden_at IS NULL
             ORDER BY m.created_at DESC
             LIMIT ${perChar}
           ) x`),
@@ -210,7 +180,7 @@ export class CharactersController {
           CROSS JOIN LATERAL (
             SELECT j.output, j.created_at
             FROM ai_jobs j
-            WHERE j.character_id = c.id AND j.type = 'image' AND j.status = 'completed' AND j.end_user_id IS NULL
+            WHERE j.character_id = c.id AND j.type = 'image' AND j.status = 'completed' AND j.end_user_id IS NULL AND j.hidden_at IS NULL
             ORDER BY j.created_at DESC
             LIMIT ${perChar}
           ) x`),
@@ -231,11 +201,27 @@ export class CharactersController {
     return out;
   }
 
+  /** Поля для фильтров всех видимых персонажей (без тяжёлых текстов из personality). */
+  private async facetRows(mode?: string): Promise<FacetRow[]> {
+    const fields = Prisma.join(FACET_FIELDS.map((f) => Prisma.sql`${f}::text, personality->${f}::text`));
+    const nsfw = mode === "sfw" ? Prisma.sql`AND nsfw = false` : mode === "nsfw" ? Prisma.sql`AND nsfw = true` : Prisma.empty;
+    return this.prisma.$queryRaw<FacetRow[]>(Prisma.sql`
+      SELECT id, tags, jsonb_build_object(${fields}) AS personality
+      FROM characters
+      WHERE deleted_at IS NULL AND hidden_at IS NULL ${nsfw}`);
+  }
+
+  /** Структурированные фильтры каталога: группы (раса, хобби, …) и значения с количеством. */
+  @Get("filters")
+  async getFilters(@Query("mode") mode?: string) {
+    return buildFacetGroups(await this.facetRows(mode), mode === "sfw" ? ["kink"] : []);
+  }
+
   @Get("tags")
   async getTags(@Query("mode") mode?: string) {
     // Тот же класс контента, что и в списке (listPublic), — иначе в SFW
     // показывались теги, по которым не найдётся ни одного персонажа.
-    const where: Prisma.CharacterWhereInput = { deletedAt: null };
+    const where: Prisma.CharacterWhereInput = { deletedAt: null, hiddenAt: null };
     if (mode === "sfw") where.nsfw = false;
     else if (mode === "nsfw") where.nsfw = true;
     const characters = await this.prisma.character.findMany({
@@ -259,7 +245,7 @@ export class CharactersController {
   @UseGuards(JwtAuthGuard)
   async listMy(@Req() req: any) {
     return this.prisma.character.findMany({
-      where: { createdBy: req.user.id, deletedAt: null },
+      where: { createdBy: req.user.id, deletedAt: null, hiddenAt: null },
       select: {
         id: true,
         name: true,
@@ -297,6 +283,7 @@ export class CharactersController {
           type: "image",
           mediaUrl: { not: null },
           inGallery: true, // фото остаются и после сброса чата
+          hiddenAt: null, // скрытое модератором
           createdAt: { gte: since },
           chatSession: { deletedAt: null, hiddenFromOwner: false },
         },
@@ -312,6 +299,7 @@ export class CharactersController {
           status: "completed",
           characterId: { not: null },
           endUserId: null, // медиа клиентов бота владельца (RESELLER) не показываем
+          hiddenAt: null,
           createdAt: { gte: since },
         },
         select: { createdAt: true, characterId: true },
@@ -339,13 +327,14 @@ export class CharactersController {
     const [activeRaw, restRaw] = await Promise.all([
       activeIds.length
         ? this.prisma.character.findMany({
-            where: { id: { in: activeIds }, deletedAt: null, avatarUrl: { not: null }, ...nsfwFilter },
+            where: { id: { in: activeIds }, deletedAt: null, hiddenAt: null, avatarUrl: { not: null }, ...nsfwFilter },
             select: { id: true, name: true, avatarUrl: true },
           })
         : Promise.resolve([]),
       this.prisma.character.findMany({
         where: {
           deletedAt: null,
+          hiddenAt: null,
           avatarUrl: { not: null },
           ...nsfwFilter,
           ...(activeIds.length ? { id: { notIn: activeIds } } : {}),
@@ -388,7 +377,7 @@ export class CharactersController {
 
     const [character, messages, jobs] = await Promise.all([
       this.prisma.character.findFirst({
-        where: { id, deletedAt: null },
+        where: { id, deletedAt: null, hiddenAt: null },
         select: { id: true, name: true, avatarUrl: true },
       }),
       this.prisma.message.findMany({
@@ -396,6 +385,7 @@ export class CharactersController {
           type: "image",
           mediaUrl: { not: null },
           inGallery: true, // фото остаются и после сброса чата
+          hiddenAt: null, // скрытое модератором
           createdAt: { gte: since },
           chatSession: { characterId: id, deletedAt: null, hiddenFromOwner: false },
         },
@@ -408,6 +398,7 @@ export class CharactersController {
           status: "completed",
           characterId: id,
           endUserId: null, // медиа клиентов бота владельца (RESELLER) не показываем
+          hiddenAt: null,
           createdAt: { gte: since },
         },
         select: { id: true, output: true, createdAt: true },
@@ -420,7 +411,7 @@ export class CharactersController {
       ...messages.map((m) => ({ id: m.id, url: m.mediaUrl as string | null, label: m.content || "", createdAt: m.createdAt })),
       ...jobs.map((j) => ({ id: j.id, url: aiJobUrlToClient(aiJobOutputUrl(j.output)), label: "", createdAt: j.createdAt })),
     ]
-      .filter((it) => !!it.url)
+      .filter((it) => !!it.url && !!character)
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
     return { character, items };
@@ -435,10 +426,13 @@ export class CharactersController {
    */
   @Get(":id/images")
   async getCharacterImages(@Param("id") id: string) {
+    const visible = await this.prisma.character.count({ where: { id, deletedAt: null, hiddenAt: null } });
+    if (!visible) return { count: 0, items: [] };
     const msgWhere = {
       type: "image",
       mediaUrl: { not: null },
       inGallery: true, // фото остаются и после сброса чата
+          hiddenAt: null, // скрытое модератором
       chatSession: { characterId: id, deletedAt: null, hiddenFromOwner: false },
     } as const;
     const jobWhere = {
@@ -446,6 +440,7 @@ export class CharactersController {
       status: "completed",
       characterId: id,
       endUserId: null, // медиа клиентов бота владельца (RESELLER) не показываем
+          hiddenAt: null,
     } as const;
 
     // Считаем и берём последние картинки из обоих источников: чаты (Message) и
@@ -503,8 +498,8 @@ export class CharactersController {
     } as const;
 
     const where: Prisma.CharacterWhereInput = UUID_RE.test(idOrSlug)
-      ? { id: idOrSlug, deletedAt: null }
-      : { personality: { path: ["slug"], equals: idOrSlug }, deletedAt: null };
+      ? { id: idOrSlug, deletedAt: null, hiddenAt: null }
+      : { personality: { path: ["slug"], equals: idOrSlug }, deletedAt: null, hiddenAt: null };
 
     let character = await this.prisma.character.findFirst({ where, select });
     if (!character) return null;
@@ -550,7 +545,7 @@ export class CharactersController {
   @Get(":id")
   async getOne(@Param("id") id: string) {
     const character = await this.prisma.character.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, deletedAt: null, hiddenAt: null },
       select: {
         id: true,
         name: true,

@@ -62,6 +62,7 @@ const LEILA: StoryCharacter = {
     work: ["Escape room designer", "Secret owner of the bar \"Quarter to Twelve\""],
     hobbies: ["Puzzles and old locks", "Darts", "Night rooftops", "Karaoke", "Vinyl"],
     phobias: "Pigeons (she will never admit it)",
+    shortDescription: "Bold escape-room designer with a secret bar and a sharp tongue. Bores easily — dare to surprise her?",
     lifeStory:
       "Leila is 23. She designs escape rooms: by day she sits at the control desk of her studio — headphones around her neck, camera monitors in front of her — and if a client says \"stop\", she presses the button at once. That's her number one rule. She's a watchmaker's granddaughter. Grandpa's workshop is now a secret bar called \"Quarter to Twelve\": a door with no sign, entry by password, every clock in the window stopped at a quarter to twelve. Only Timur the bartender, her best friend, knows the bar is hers. She lives right above it, in a loft with brick walls, locks, escape-room props and an old record player. Her studio has Room 7: Grandpa built puzzles in it for two, and she can't solve them alone. Recently she had a date — with you: three messages she rated, a password riddle, three rounds at the bar, a getaway through the kitchen into the night city.",
     avatarPrompt:
@@ -126,6 +127,7 @@ const MIA: StoryCharacter = {
     work: ["Illustrator"],
     hobbies: ["Watercolor", "Jazz and saxophone", "Dancing", "Horror movies", "Walks in the park"],
     phobias: "A little afraid of heights, but won't admit it",
+    shortDescription: "Dreamy illustrator who paints sunsets in the park. Shy at first, playful once she trusts you.",
     lifeStory:
       "Mia is 25. She lives alone in a small cozy apartment with a balcony overlooking the night city. She works from home, drawing illustrations for books and magazines, so her desk is always covered in paints, brushes and sketches, and her watercolor of her favorite park hangs in the hallway. Someday she wants to draw her own comic. In the evenings she walks in the park by the fountain: listens to the street saxophonist, feeds the ducks, gets strawberry ice cream and paints sunsets from the wooden bridge by the pond. She recently had a first date — with you: the park, ice cream, the Ferris wheel, the sunset on the bridge.",
     avatarPrompt:

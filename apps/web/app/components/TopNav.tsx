@@ -131,8 +131,8 @@ export default function TopNav({ onMenuToggle }: { onMenuToggle?: () => void }) 
   }, [bellOpen]);
 
   function handleLogout() {
-    logout();
-    window.location.href = "/login";
+    // Уходим только после очистки токенов — иначе переход может прервать выход.
+    logout().finally(() => { window.location.href = "/login"; });
   }
 
   const historyCount = notificationHistory.length + activeJobs.length;

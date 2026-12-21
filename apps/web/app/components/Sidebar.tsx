@@ -20,7 +20,7 @@ export default function Sidebar({
   mobileOpen?: boolean;
   onClose?: () => void;
 }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { notificationHistory } = useGeneration();
   const { lang, setLang, t } = useT();
   const [langOpen, setLangOpen] = useState(false);
@@ -103,6 +103,10 @@ export default function Sidebar({
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
           <span className="label">{t("nav.shorts")}</span>
         </Link>
+        <Link href="/games" className={navLinkClass("games")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="7" y1="10" x2="7" y2="14"/><line x1="5" y1="12" x2="9" y2="12"/><circle cx="16" cy="11" r="0.8" fill="currentColor"/><circle cx="18" cy="13" r="0.8" fill="currentColor"/></svg>
+          <span className="label">{t("nav.dates")}</span>
+        </Link>
         <Link href="/chat" className={navLinkClass("chat")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><circle cx="8" cy="10" r="0.5" fill="currentColor"/><circle cx="12" cy="10" r="0.5" fill="currentColor"/><circle cx="16" cy="10" r="0.5" fill="currentColor"/></svg>
           <span className="label">{t("nav.chat")}</span>
@@ -125,10 +129,6 @@ export default function Sidebar({
         <Link href="/my-ai" className={navLinkClass("my-ai")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
           <span className="label">{t("nav.myAi")}</span>
-        </Link>
-        <Link href="/games" className={navLinkClass("games")}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="7" y1="10" x2="7" y2="14"/><line x1="5" y1="12" x2="9" y2="12"/><circle cx="16" cy="11" r="0.8" fill="currentColor"/><circle cx="18" cy="13" r="0.8" fill="currentColor"/></svg>
-          <span className="label">{t("nav.dates")}</span>
         </Link>
         {/* Ссылки из верхнего меню — чтобы на мобиле они были доступны в гамбургере
             (topnav-links скрыт на узких экранах). */}
@@ -174,6 +174,21 @@ export default function Sidebar({
 
       {/* Bottom links — на мобиле закреплены у низа над плавающим баром */}
       <div className="sidebar-mobile-bottom">
+      {/* Выход — только на мобиле: в шапке кнопка «Выйти» на узких экранах скрыта. */}
+      {isLoggedIn && (
+        <button
+          type="button"
+          className="nav-link logout sidebar-logout"
+          onClick={() => {
+            onClose?.();
+            // Уходим только после очистки токенов — иначе переход может прервать выход.
+            logout().finally(() => { window.location.href = "/login"; });
+          }}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span className="label">{t("topnav.logout")}</span>
+        </button>
+      )}
       <nav className="nav-section">
         <div className="lang-switch-wrap" style={{position:'relative'}}>
           <a className="nav-link" onClick={() => setLangOpen((o) => !o)} style={{cursor:'pointer'}}>
@@ -189,7 +204,8 @@ export default function Sidebar({
             </div>
           )}
         </div>
-        <a className="nav-link">
+        {/* Раздела помощи пока нет: на мобиле пункт скрыт, чтобы «Выйти» было видно без прокрутки. */}
+        <a className="nav-link sidebar-help">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           <span className="label">{t("nav.helpCenter")}</span>
         </a>

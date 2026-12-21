@@ -160,6 +160,10 @@ model Character {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
+  // Скрыт модератором: не виден никому, кроме раздела модерации (вернуть или удалить).
+  hiddenAt     DateTime? @map("hidden_at")
+  hiddenBy     String?   @map("hidden_by") @db.Uuid
+  hiddenReason String?   @map("hidden_reason")
 
   chatSessions ChatSession[]
   telegramBots TelegramBot[]
@@ -423,6 +427,8 @@ model Message {
   status        String    @default("completed")
   createdAt     DateTime  @default(now()) @map("created_at")
   deletedAt     DateTime? @map("deleted_at")
+  // Медиа сообщения скрыто модератором (вместе с ai_jobs.hidden_at).
+  hiddenAt      DateTime? @map("hidden_at")
 
   chatSession ChatSession @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
 
@@ -479,6 +485,12 @@ model AiJob {
   endUserId   String?   @map("end_user_id") @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at")
   completedAt DateTime? @map("completed_at")
+  // Скрыто модератором: фото/видео не видно никому, включая автора.
+  hiddenAt     DateTime? @map("hidden_at")
+  hiddenBy     String?   @map("hidden_by") @db.Uuid
+  hiddenReason String?   @map("hidden_reason")
+  // Удалено модератором навсегда (hiddenAt остаётся заполненным, файл стёрт).
+  removedAt    DateTime? @map("removed_at")
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   character Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)

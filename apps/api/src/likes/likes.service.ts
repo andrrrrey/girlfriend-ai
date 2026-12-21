@@ -183,9 +183,9 @@ export class LikesService {
 
     if (targetType === "character") {
       const characters = await this.prisma.character.findMany({
-        where: { id: { in: targetIds }, deletedAt: null },
+        where: { id: { in: targetIds }, deletedAt: null, hiddenAt: null },
       });
-      const charMap = new Map(characters.map((c) => [c.id, c]));
+      const charMap = new Map(characters.map((c) => [c.id, { ...c, systemPrompt: "" }]));
       items = likes
         .map((l) => charMap.get(l.targetId))
         .filter(Boolean);
@@ -194,7 +194,7 @@ export class LikesService {
       targetType === "short"
     ) {
       const jobs = await this.prisma.aiJob.findMany({
-        where: { id: { in: targetIds }, status: "completed" },
+        where: { id: { in: targetIds }, status: "completed", hiddenAt: null },
         include: { user: { select: { id: true, nickname: true, avatarUrl: true } } },
       });
       const jobMap = new Map(jobs.map((j) => [j.id, j]));

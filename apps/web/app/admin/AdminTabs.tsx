@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useAuth } from "../../context/auth";
 import { adminStyles } from "./admin-styles";
 
 export type AdminTab =
@@ -8,6 +9,7 @@ export type AdminTab =
   | "characters"
   | "users"
   | "reports"
+  | "moderation"
   | "withdrawals"
   | "gen-settings"
   | "generations"
@@ -32,6 +34,7 @@ const TABS: { id: AdminTab; label: string; href: string }[] = [
   { id: "autogen", label: "Автогенерация", href: "/admin/autogen" },
   { id: "autochat", label: "Автопереписка", href: "/admin/autochat" },
   { id: "users", label: "Пользователи", href: "/admin/users" },
+  { id: "moderation", label: "Модерация", href: "/admin/moderation" },
   { id: "reports", label: "Жалобы", href: "/admin/reports" },
   { id: "withdrawals", label: "Отказы от договора", href: "/admin/withdrawals" },
   { id: "gen-settings", label: "Настройки генераций", href: "/admin/character-options" },
@@ -56,9 +59,12 @@ const TABS: { id: AdminTab; label: string; href: string }[] = [
  * (character/appearance/pose/scene/camera) используется active="gen-settings".
  */
 export function AdminTabs({ active }: { active: AdminTab }) {
+  const { user } = useAuth();
+  // Модератору доступен только его раздел — остальные API отвечают ему 403.
+  const tabs = user?.role === "moderator" ? TABS.filter((t) => t.id === "moderation") : TABS;
   return (
     <div style={adminStyles.tabs}>
-      {TABS.map((t) => (
+      {tabs.map((t) => (
         <a
           key={t.id}
           href={t.href}

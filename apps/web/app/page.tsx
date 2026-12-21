@@ -3,16 +3,17 @@
 import { styleFilterOptions } from "../lib/styles";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { characters, auth, likes, resizedMediaUrl, resizedMediaSrcSet } from "../lib/api";
-import type { Character } from "../lib/api";
+import type { Character, CharacterFacetGroup } from "../lib/api";
+import { characterFilterSections, extraSelectedFilters } from "../lib/characterFilters";
 import CharacterProfilePopup from "./components/CharacterProfilePopup";
 import ShareModal from "./components/ShareModal";
 import ReportModal from "./components/ReportModal";
-import ScrollableTagsRow from "./components/ScrollableTagsRow";
+import FilterGroups from "./components/FilterGroups";
 import FilterDropdown from "./components/FilterDropdown";
 import StoriesRail from "./components/StoriesRail";
 import HeroSlider from "./components/HeroSlider";
 import { formatTag } from "../lib/tags";
-import { characterDescription, escapeHtml } from "../lib/characterDescription";
+import { characterCardDescription, escapeHtml } from "../lib/characterDescription";
 import { AGE_RANGES, styleFilterValue, useApplyPreferences } from "../lib/preferences";
 import { useT } from "../context/language";
 import { useContentMode } from "../context/contentMode";
@@ -41,6 +42,7 @@ const PAGE_CSS = `
     .chars-title .pink { color: #ff99ce; }
     /* Не больше 6 колонок: на широких мониторах карточки растут, а не мельчают. */
     .cards-row { --cards-gap: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(200px, calc((100% - 5 * 18px) / 6)), 1fr)); gap: 18px; width: 100%; }
+    .cards-empty { color: #969696; font-size: 14px; margin: 0; }
     .cards-load-more { display: flex; justify-content: center; align-items: center; min-height: 64px; width: 100%; }
     .cards-load-spinner { width: 28px; height: 28px; border: 2px solid #313131; border-top-color: #f95bad; border-radius: 50%; animation: cards-load-spin 0.8s linear infinite; }
     @keyframes cards-load-spin { to { transform: rotate(360deg); } }
@@ -58,17 +60,20 @@ const PAGE_CSS = `
     .card-name { font-size: 20px; font-weight: 700; color: #fff; position: relative; z-index: 1; white-space: nowrap; line-height: 1.2; }
     .card-featured-wrap { position: relative; z-index: 1; width: 100%; aspect-ratio: 22 / 30; }
     .card-featured-wrap:hover { z-index: 5; }
+    /* Инфо о персонаже — на самой наведённой карточке, у нижнего края: соседние
+       карточки не задеваются, а верх фото остаётся чистым (на нём листаются картинки). */
     .hover-panel {
-      position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-      background: rgba(9,9,9,0.75); backdrop-filter: blur(2px);
-      border: 0.8px solid rgba(228,0,120,0.2); border-radius: 8px; overflow: hidden;
+      position: absolute; left: 0; right: 0; bottom: 0; max-height: 100%;
+      background: linear-gradient(to top, rgba(9,9,9,0.92) 0%, rgba(9,9,9,0.82) 62%, rgba(9,9,9,0) 100%);
+      border-radius: 0 0 8px 8px; overflow: hidden;
       display: flex; flex-direction: column; align-items: flex-start;
-      justify-content: space-between; padding: 12px; gap: 8px;
+      justify-content: flex-end; padding: 44px 10px 10px; gap: 8px;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
       z-index: 4;
     }
+    .hover-name { font-size: 18px; font-weight: 700; color: #fff; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .card-featured-wrap:hover .hover-panel { opacity: 1; pointer-events: auto; }
-    .card-featured-wrap:hover .card.featured { border-color: #5b5b5b; }
+    .card-featured-wrap:hover .card.featured { border-color: #f95bad; }
     /* Полоски-индикатор листаемых картинок (сверху карточки, видны при наведении). */
     .card-featured-wrap .card-progress {
       position: absolute; top: 8px; left: 8px; right: 44px; z-index: 3;
@@ -77,32 +82,13 @@ const PAGE_CSS = `
     .card-featured-wrap:hover .card-progress { opacity: 1; }
     .card-bg img.card-slide { opacity: 0; transition: opacity 0.18s ease; }
     .card-bg img.card-slide.active { opacity: 1; }
-    /* Инфо о персонаже показывается на соседней карточке (правой, у края ряда —
-       левой): сама наведённая карточка не темнеет, на ней листаются картинки.
-       Классы info-right/info-left ставит JS (см. attachCardHover). */
-    .card-featured-wrap.info-right .hover-panel { left: calc(100% + var(--cards-gap)); }
-    .card-featured-wrap.info-left .hover-panel { left: calc(-100% - var(--cards-gap)); }
-    /* Панель на соседе только информирует: мышь проходит сквозь неё, поэтому при
-       движении по ряду наведение переходит на следующую карточку. Кнопки
-       View/Chat в этом режиме — на самой наведённой карточке. */
-    .card-featured-wrap.info-right .hover-panel,
-    .card-featured-wrap.info-left .hover-panel { pointer-events: none; }
-    .card-featured-wrap.info-right .hover-panel .hover-actions,
-    .card-featured-wrap.info-left .hover-panel .hover-actions { display: none; }
-    .card-hover-actions {
-      position: absolute; left: 8px; right: 8px; bottom: 38px; z-index: 3;
-      display: none; gap: 6px; opacity: 0; transition: opacity 0.2s ease;
-    }
-    .card-featured-wrap.info-right .card-hover-actions,
-    .card-featured-wrap.info-left .card-hover-actions { display: flex; }
-    .card-featured-wrap:hover .card-hover-actions { opacity: 1; }
     .card-featured-wrap .card-actions {
       position: absolute; top: 8px; right: 8px; z-index: 10;
       flex-direction: column; align-items: flex-end; gap: 4px;
       opacity: 0; transition: opacity 0.2s ease; display: flex;
     }
     .card-featured-wrap:hover .card-actions { opacity: 1; }
-    .hover-tags { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; align-content: flex-start; }
+    .hover-tags { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; align-content: flex-start; max-height: 42px; overflow: hidden; }
     .hover-tag {
       background: rgba(255,153,206,0.6); backdrop-filter: blur(2px);
       border-radius: 4px; padding: 4px 8px; font-size: 8px; font-weight: 500; color: #fff; white-space: nowrap;
@@ -158,53 +144,35 @@ function showSlide(wrap: HTMLElement, idx: number) {
 }
 
 /**
- * Наведение на карточку (только устройства с мышью):
- *  - движение мыши по карточке листает её картинки (ширина делится на N зон);
- *  - инфо-панель наведённой карточки уезжает на соседнюю карточку того же ряда
- *    (правую, а у правого края ряда — левую) и затемняет её; мышь проходит
- *    сквозь панель (pointer-events: none), кнопки View/Chat — на самой карточке.
+ * Наведение на карточку (только устройства с мышью): движение мыши листает её
+ * картинки (ширина делится на N зон). Инфо-панель показывает CSS (:hover).
  * Возвращает функцию отписки.
  */
 function attachCardHover(container: HTMLElement): () => void {
   if (typeof window === "undefined" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     return () => {};
   }
-  const sameRow = (a: Element | null, b: HTMLElement) =>
-    a instanceof HTMLElement && a.classList.contains("card-featured-wrap") && a.offsetTop === b.offsetTop;
-
-  const onEnter = (e: Event) => {
-    const wrap = e.currentTarget as HTMLElement;
-    wrap.classList.remove("info-right", "info-left");
-    if (sameRow(wrap.nextElementSibling, wrap)) wrap.classList.add("info-right");
-    else if (sameRow(wrap.previousElementSibling, wrap)) wrap.classList.add("info-left");
-    // Нет соседей в ряду — панель остаётся на самой карточке (старое поведение).
-  };
   const onMove = (e: Event) => {
     const wrap = e.currentTarget as HTMLElement;
-    const card = wrap.querySelector<HTMLElement>(".card.featured");
     const me = e as MouseEvent;
-    if (!card || !card.contains(me.target as Node)) return; // курсор над панелью у соседа
     const n = wrap.querySelectorAll(".card-slide").length;
     if (n < 2) return;
-    const rect = card.getBoundingClientRect();
+    const rect = wrap.getBoundingClientRect();
     const idx = Math.min(n - 1, Math.max(0, Math.floor(((me.clientX - rect.left) / rect.width) * n)));
     showSlide(wrap, idx);
   };
   const onLeave = (e: Event) => {
     const wrap = e.currentTarget as HTMLElement;
     showSlide(wrap, 0);
-    wrap.classList.remove("info-right", "info-left");
   };
 
   const wraps = Array.from(container.querySelectorAll<HTMLElement>(".card-featured-wrap"));
   for (const w of wraps) {
-    w.addEventListener("mouseenter", onEnter);
     w.addEventListener("mousemove", onMove);
     w.addEventListener("mouseleave", onLeave);
   }
   return () => {
     for (const w of wraps) {
-      w.removeEventListener("mouseenter", onEnter);
       w.removeEventListener("mousemove", onMove);
       w.removeEventListener("mouseleave", onLeave);
     }
@@ -218,18 +186,18 @@ function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { li
       const p = (char.personality as Record<string, unknown> | null) || {};
       const age = p["age"] ? ` ${p["age"]}` : "";
       const label = `${char.name}${age}`;
-      const description = characterDescription(p);
+      const description = characterCardDescription(p);
       const rawTags = (p["tags"] as string[]) || (p["traits"] as string[]) || char.tags || [];
-      const tagsHtml = rawTags.slice(0, 7).map((t) => `<span class="hover-tag">${formatTag(String(t), lang)}</span>`).join("");
+      const tagsHtml = rawTags.slice(0, 6).map((t) => `<span class="hover-tag">${escapeHtml(formatTag(String(t), lang))}</span>`).join("");
       const descHtml = description
-        ? `<p class="hover-description">${escapeHtml(description.slice(0, 140))}${description.length > 140 ? "…" : ""}</p>`
+        ? `<p class="hover-description">${escapeHtml(description)}</p>`
         : `<p class="hover-description" style="color:#969696;">${t("home.noDescYet")}</p>`;
       // До 3 картинок: аватар + последние генерации; листаются движением мыши.
       const slides = (char.previewImages?.length ? char.previewImages : [char.avatarUrl]).filter((u): u is string => !!u).slice(0, 3);
       const bgContent = slides.length
         ? slides.map((url, i) => {
             const srcSet = resizedMediaSrcSet(url, [400, 768]);
-            return `<img class="card-slide${i === 0 ? " active" : ""}" src="${resizedMediaUrl(url, { w: 400 }) ?? url}"${srcSet ? ` srcset="${srcSet}" sizes="(max-width: 768px) 50vw, 400px"` : ""} loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;border-radius:8px;" alt="${i === 0 ? char.name : ""}" />`;
+            return `<img class="card-slide${i === 0 ? " active" : ""}" src="${resizedMediaUrl(url, { w: 400 }) ?? url}"${srcSet ? ` srcset="${srcSet}" sizes="(max-width: 768px) 50vw, 400px"` : ""} loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;border-radius:8px;" alt="${i === 0 ? escapeHtml(char.name) : ""}" />`;
           }).join("")
         : `<div style="position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(135deg,#2d1b3d 0%,#1a0a2e 50%,#0d0d1a 100%);border-radius:8px;"></div>`;
       const progressHtml = slides.length > 1
@@ -242,6 +210,7 @@ function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { li
       return `
 <div class="card-featured-wrap" data-char-idx="${index}" data-char-id="${char.id}">
   <div class="hover-panel">
+    <div class="hover-name">${escapeHtml(label)}</div>
     <div class="hover-tags">${tagsHtml}</div>
     ${descHtml}
     <div class="hover-stats">
@@ -271,13 +240,9 @@ function buildDynamicCards(chars: Character[], likeStatuses: Record<string, { li
     </div>
   </div>
   ${progressHtml}
-  <div class="card-hover-actions">
-    <div class="hover-btn primary" data-action="view">${t("home.view")}</div>
-    <div class="hover-btn secondary" data-action="chat">${t("home.chat")}</div>
-  </div>
   <div class="card featured">
     <div class="card-bg">${bgContent}<div class="card-overlay"></div></div>
-    <div class="card-name">${label}</div>
+    <div class="card-name">${escapeHtml(label)}</div>
   </div>
 </div>`;
     })
@@ -297,6 +262,7 @@ export default function HomePage() {
   // Постраничная подгрузка: первая страница при смене фильтров, следующие —
   // когда низ списка подходит к экрану (sentinel + IntersectionObserver).
   const [total, setTotal] = useState(0);
+  const [listLoaded, setListLoaded] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const pageRef = useRef(1);
   const reqIdRef = useRef(0);
@@ -309,7 +275,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [style, setStyle] = useState("");
   const [sortBy, setSortBy] = useState("newest");
-  const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
+  const [filterGroups, setFilterGroups] = useState<CharacterFacetGroup[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [ageRange, setAgeRange] = useState("");
   const AGE_OPTIONS = [{ value: "", label: t("home.filterAll") }, ...AGE_RANGES.map((a) => ({ value: a, label: a }))];
@@ -349,6 +315,7 @@ export default function HomePage() {
       const result = await characters.listPublic(queryFor(f, 1));
       if (reqId !== reqIdRef.current) return; // фильтры уже сменились
       setChars(result.items);
+      setListLoaded(true);
       setTotal(result.total);
     } catch {
       try {
@@ -408,9 +375,9 @@ export default function HomePage() {
   }, [hasMore, loadMore, chars.length]);
 
   useEffect(() => {
-    // Теги зависят от режима контента (SFW/NSFW) — перезапрашиваем при переключении.
-    characters.getTags()
-      .then((t) => setTags(t))
+    // Фильтры зависят от режима контента (SFW/NSFW) — перезапрашиваем при переключении.
+    characters.getFilters()
+      .then(setFilterGroups)
       .catch(() => {});
   }, [contentMode]);
 
@@ -443,14 +410,9 @@ export default function HomePage() {
   };
 
   const handleTagToggle = (tag: string) => {
-    if (tag === "__ALL__") {
-      setSelectedTags([]);
-    } else {
-      setSelectedTags((prev) =>
-        prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-      );
-    }
+    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]));
   };
+  const filterSections = characterFilterSections(filterGroups, t, lang);
 
   const handleOpenProfile = useCallback(async (id: string) => {
     const existing = charsRef.current.find((c) => c.id === id);
@@ -602,18 +564,19 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Dynamic tags */}
-            <ScrollableTagsRow
-              tags={tags.map((t) => t.tag)}
-              selectedTags={selectedTags}
-              onTagToggle={handleTagToggle}
-              formatLabel={(tag) => formatTag(tag, lang)}
-              layout="rows"
+            {/* Фильтры по разделам: внешность, раса, хобби… */}
+            <FilterGroups
+              sections={filterSections}
+              isSelected={(v) => selectedTags.includes(v)}
+              onToggle={handleTagToggle}
+              onReset={() => setSelectedTags([])}
+              extraSelected={extraSelectedFilters(selectedTags, filterSections, lang)}
             />
           </div>
 
           {/* Character cards rendered dynamically */}
           <div id="cards-row-dynamic" className="cards-row" />
+          {listLoaded && chars.length === 0 && <p className="cards-empty">{t("home.nothingFound")}</p>}
           {hasMore && (
             <div ref={sentinelRef} className="cards-load-more" aria-hidden={!loadingMore}>
               {loadingMore && <span className="cards-load-spinner" />}

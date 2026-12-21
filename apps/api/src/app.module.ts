@@ -49,6 +49,7 @@ import { AutochatModule } from "./admin/autochat/autochat.module";
 import { OptionSynonymsModule } from "./admin/option-synonyms/option-synonyms.module";
 import { CharacterIdentityModule } from "./admin/character-identity/character-identity.module";
 import { MediaCacheAdminModule } from "./admin/media-cache/media-cache-admin.module";
+import { ContentModerationModule } from "./admin/content-moderation/content-moderation.module";
 import { ProactiveAdminModule } from "./admin/proactive/proactive-admin.module";
 import { GamesModule } from "./games/games.module";
 import { QaModule } from "./qa/qa.module";
@@ -86,6 +87,7 @@ import { QaModule } from "./qa/qa.module";
     OptionSynonymsModule, // Автогенерация синонимов опций генерации (админка)
     CharacterIdentityModule, // Описание аватаров персонажей моделью со зрением (админка)
     MediaCacheAdminModule, // Общий кэш фото/видео чата: статистика и модерация (админка)
+    ContentModerationModule, // Скрытие, возврат и удаление персонажей/фото/видео (модератор и админ)
     ProactiveAdminModule, // Инициативные сообщения: политика и A/B-статистика (админка)
     QaModule,         // Чек-лист тестирования по отдельной ссылке (/qa/:key)
     GamesModule,      // Игры-свидания из пакета студии: витрина, проигрыватель, медиа, прогресс

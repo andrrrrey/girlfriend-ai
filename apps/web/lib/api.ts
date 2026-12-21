@@ -418,7 +418,7 @@ export interface UserProfile {
   nickname: string | null;
   avatarUrl: string | null;
   aboutMe: string | null;
-  role: string;           // "user" | "admin"
+  role: string;           // "user" | "moderator" | "admin"
   subscription: string;  // "free" | "premium" | ...
   lang: string;          // "en" | "ru" | "de" | "fr"
   contentMode: string;   // "nsfw" | "sfw"
@@ -1172,6 +1172,15 @@ export interface StoryCharacter {
 }
 
 /** Запись блога (админ-панель). Тело `content` — HTML из редактора. */
+export interface BlogCoverStatus {
+  queued: number;
+  /** Запись, обложка которой рисуется сейчас. */
+  currentId: string | null;
+  /** Записей без обложки. */
+  missing: number;
+  lastError: string | null;
+}
+
 export interface BlogPost {
   id: string;
   title: string;
@@ -1250,6 +1259,31 @@ export interface CharacterIdentityStatus {
 /** Синонимы из поля формы «через запятую» → массив. */
 export function parseSynonymsInput(value: string): string[] {
   return value.split(/[,;\n]/).map((v) => v.trim()).filter(Boolean);
+}
+
+export type ModerationKind = "character" | "image" | "video";
+export type ModerationStatus = "visible" | "reported" | "hidden" | "deleted";
+
+/** Элемент в разделе модерации. */
+export interface ModerationItem {
+  id: string;
+  kind: ModerationKind;
+  title: string;
+  description: string;
+  previewUrl: string | null;
+  author: string | null;
+  nsfw: boolean;
+  createdAt: string;
+  hiddenAt: string | null;
+  hiddenReason: string | null;
+  hiddenByName: string | null;
+  openReports: number;
+}
+
+export interface ModerationSummary {
+  hiddenCharacters: number;
+  hiddenMedia: number;
+  openReports: number;
 }
 
 /** Статистика общего кэша медиа (админка). */
@@ -1437,6 +1471,25 @@ export const admin = {
       method: "PATCH",
       body: JSON.stringify(data),
     });
+  },
+
+  /** Очередь автоматических обложек блога. */
+  async getBlogCovers(): Promise<BlogCoverStatus> {
+    return apiFetch<BlogCoverStatus>("/admin/blog-posts/covers");
+  },
+
+  /** Поставить в очередь обложки всех записей без картинки. */
+  async generateBlogCovers(): Promise<BlogCoverStatus> {
+    return apiFetch<BlogCoverStatus>("/admin/blog-posts/covers", { method: "POST" });
+  },
+
+  async stopBlogCovers(): Promise<BlogCoverStatus> {
+    return apiFetch<BlogCoverStatus>("/admin/blog-posts/covers", { method: "DELETE" });
+  },
+
+  /** Нарисовать обложку одной записи заново. */
+  async regenerateBlogCover(id: string): Promise<BlogCoverStatus> {
+    return apiFetch<BlogCoverStatus>(`/admin/blog-posts/${id}/cover`, { method: "POST" });
   },
 
   /** Мягко удаляет запись блога (DELETE /admin/blog-posts/:id). */
@@ -1700,6 +1753,23 @@ export const admin = {
   },
 
   /** Сверка кошельков с журналом (GET /admin/billing/reconcile). */
+  /** Модерация контента (роли admin и moderator). */
+  async getModerationSummary(): Promise<ModerationSummary> {
+    return apiFetch("/admin/moderation/summary");
+  },
+
+  async getModerationItems(params: { kind: ModerationKind; status: ModerationStatus; search?: string; page?: number; limit?: number }): Promise<{ items: ModerationItem[]; total: number }> {
+    const q = new URLSearchParams({ kind: params.kind, status: params.status });
+    if (params.search) q.set("search", params.search);
+    if (params.page) q.set("page", String(params.page));
+    if (params.limit) q.set("limit", String(params.limit));
+    return apiFetch(`/admin/moderation/items?${q.toString()}`);
+  },
+
+  async moderateContent(kind: ModerationKind, body: { action: "hide" | "restore" | "delete"; ids: string[]; reason?: string }): Promise<{ updated: number }> {
+    return apiFetch(`/admin/moderation/${kind === "character" ? "characters" : "media"}`, { method: "POST", body: JSON.stringify(body) });
+  },
+
   async getMediaCacheStats(days = 30): Promise<MediaCacheStats> {
     return apiFetch(`/admin/media-cache/stats?days=${days}`);
   },
@@ -2464,6 +2534,9 @@ export interface CreateCharacterFormData {
   childhoodMemory?: string;
   lifeStory?: string;
   phobias?: string;
+  /** Свободные уточнения внешности и лица (шаг 9 мастера). */
+  customAppearance?: string;
+  customFace?: string;
   avatarUrl?: string;
   /** Точный промпт показанного аватара (для совпадения образа в чате/генерации). */
   avatarPrompt?: string;
@@ -2473,6 +2546,11 @@ export interface CreateCharacterFormData {
   avatarModel?: string;
   /** Режим контента при создании: "nsfw" | "sfw". */
   contentMode?: "nsfw" | "sfw";
+}
+
+export interface CharacterFacetGroup {
+  group: string;
+  options: { value: string; count: number }[];
 }
 
 export const characters = {
@@ -2503,6 +2581,11 @@ export const characters = {
     query.set("mode", getClientContentMode());
     const qs = query.toString();
     return apiFetch<{ items: Character[]; total: number }>(`/characters${qs ? `?${qs}` : ""}`);
+  },
+
+  /** Фильтры каталога по группам; значение для listPublic({ tags }) — `группа:значение`. */
+  async getFilters(): Promise<CharacterFacetGroup[]> {
+    return apiFetch<CharacterFacetGroup[]>(`/characters/filters?mode=${getClientContentMode()}`);
   },
 
   async getTags(): Promise<{ tag: string; count: number }[]> {
@@ -3714,8 +3797,8 @@ export async function getPublicShorts(params?: {
   return apiFetch<{ items: GalleryItem[]; total: number }>(`/generation/gallery?${query.toString()}`);
 }
 
-export async function getGalleryTags(): Promise<{ tag: string; count: number }[]> {
-  return apiFetch<{ tag: string; count: number }[]>("/generation/gallery/tags");
+export async function getGalleryTags(): Promise<{ tag: string; group: string; count: number }[]> {
+  return apiFetch<{ tag: string; group: string; count: number }[]>("/generation/gallery/tags");
 }
 
 export async function getPublicGalleryItem(jobId: string): Promise<GalleryItem> {

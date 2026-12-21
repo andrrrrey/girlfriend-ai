@@ -142,6 +142,11 @@ export default function AdminBlogEditorPage() {
                     Убрать
                   </button>
                 )}
+                {!coverPreview && (
+                  <span style={{ color: "#848484", fontSize: 12 }}>
+                    Без обложки картинка нарисуется автоматически по тексту после сохранения.
+                  </span>
+                )}
               </div>
               <input
                 id="blog-cover"

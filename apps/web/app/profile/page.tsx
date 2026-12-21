@@ -12,7 +12,9 @@ import { useContentMode } from "../../context/contentMode";
 import { CHARACTER_STYLES } from "../../lib/styles";
 import { stylePreview } from "../../lib/stylePreview";
 import { AGE_RANGES, type UserPreferences } from "../../lib/preferences";
-import { formatTag } from "../../lib/tags";
+import { characterFilterSections, extraSelectedFilters } from "../../lib/characterFilters";
+import FilterGroups from "../components/FilterGroups";
+import type { CharacterFacetGroup } from "../../lib/api";
 import SubscriptionBlock from "../components/SubscriptionBlock";
 
 type Tab = "subscription" | "account" | "preferences" | "chat-profiles";
@@ -162,7 +164,7 @@ const CSS = `
 .pp-sub-right { flex: 1; min-width: 0; }
 .pp-feat-table {
   display: grid;
-  grid-template-columns: 1fr 76px;
+  grid-template-columns: 1fr 64px 76px;
   gap: 6px;
 }
 .pp-feat-card {
@@ -179,6 +181,8 @@ const CSS = `
   background: #1e1e1e; border: 1px solid #313131; border-radius: 4px;
   display: flex; align-items: center; justify-content: center;
 }
+.pp-cmp-head { text-align: center; font-size: 12px; font-weight: 700; font-family: var(--font-main); color: #969696; }
+.pp-cmp-head.premium { color: #f95bad; }
 .pp-cmp-val {
   font-size: 12px; font-weight: 500; font-family: var(--font-main); color: #d0d0d0;
 }
@@ -763,12 +767,12 @@ function PreferencesTab() {
   const [style, setStyle] = useState<string>(initial.style ?? "");
   const [age, setAge] = useState<string>(initial.ageRange ?? "");
   const [activeTags, setActiveTags] = useState<string[]>(initial.tags ?? []);
-  const [allTags, setAllTags] = useState<string[]>([]);
+  const [filterGroups, setFilterGroups] = useState<CharacterFacetGroup[]>([]);
   const [status, setStatus] = useState<"" | "saving" | "saved" | "error">("");
   const dirty = useRef(false);
 
   useEffect(() => {
-    characters.getTags().then((list) => setAllTags(list.map((x) => x.tag))).catch(() => {});
+    characters.getFilters().then(setFilterGroups).catch(() => {});
   }, [mode]);
 
   // Автосохранение с задержкой после любого изменения.
@@ -797,8 +801,7 @@ function PreferencesTab() {
     setActiveTags((prev) => prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]);
   }
 
-  // Выбранные теги показываем всегда, даже если их нет в текущем списке (другой режим контента).
-  const tagList = [...activeTags.filter((x) => !allTags.includes(x)), ...allTags.slice(0, 40)];
+  const tagSections = characterFilterSections(filterGroups, t, lang);
 
   const drops = [
     {
@@ -870,16 +873,17 @@ function PreferencesTab() {
         </div>
       </div>
 
-      {tagList.length > 0 && (
+      {(tagSections.length > 0 || activeTags.length > 0) && (
         <div className="pp-section">
           <span className="pp-section-lbl">{t("profile.prefTags")}</span>
-          <div className="pp-tags">
-            {tagList.map((tag) => (
-              <div key={tag} className={`pp-tag${activeTags.includes(tag) ? " pp-tag-on" : ""}`} onClick={() => toggleTag(tag)}>
-                {formatTag(tag, lang)}
-              </div>
-            ))}
-          </div>
+          {/* Те же разделы, что в каталоге; ранее выбранные теги видны, даже если их нет в текущем режиме. */}
+          <FilterGroups
+            sections={tagSections}
+            isSelected={(v) => activeTags.includes(v)}
+            onToggle={toggleTag}
+            onReset={() => { dirty.current = true; setActiveTags([]); }}
+            extraSelected={extraSelectedFilters(activeTags, tagSections, lang)}
+          />
         </div>
       )}
     </div>
@@ -1047,6 +1051,7 @@ function ProfileContent() {
   const { t } = useT();
   const [activeTab, setActiveTab] = useState<Tab>("subscription");
   const isAdmin = user?.role === "admin";
+  const isModerator = user?.role === "moderator";
 
   const displayName = user?.nickname ?? user?.email?.split("@")[0] ?? t("profile.userFallback");
   const handle = `@${user?.nickname ?? (user?.email ?? "user").split("@")[0]}`;
@@ -1054,10 +1059,10 @@ function ProfileContent() {
   return (
     <>
       {/* Admin link */}
-      {isAdmin && (
-        <Link href="/admin" className="pp-admin-link">
+      {(isAdmin || isModerator) && (
+        <Link href={isAdmin ? "/admin" : "/admin/moderation"} className="pp-admin-link">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-2.82-1.18l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          {t("profile.adminPanel")}
+          {isAdmin ? t("profile.adminPanel") : t("profile.moderation")}
         </Link>
       )}
 

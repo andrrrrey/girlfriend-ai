@@ -62,6 +62,10 @@ export function generateSystemPrompt(dto: CreateUserCharacterDto): string {
   if (appearance.length > 0) {
     lines.push(`Appearance: You have ${appearance.join(", ")}.`);
   }
+  const details = [dto.customFace, dto.customAppearance].map((x) => x?.trim()).filter(Boolean);
+  if (details.length > 0) {
+    lines.push(`Distinctive details of your look: ${details.join("; ")}.`);
+  }
   if (dto.voice) {
     lines.push(`Voice: You have a ${humanize(dto.voice)} voice.`);
   }

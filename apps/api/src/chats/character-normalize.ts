@@ -160,7 +160,7 @@ const FIELD_SPECS: Record<string, string[]> = {
  * Приводит строку к slug-формату: lowercase, пробелы и не-буквенно-цифровые → `_`.
  * `Pixie Cut` → `pixie_cut`, `Cruel & Unforgiving` → `cruel_and_unforgiving`.
  */
-function slugify(raw: string): string {
+export function slugify(raw: string): string {
   return raw
     .trim()
     .toLowerCase()

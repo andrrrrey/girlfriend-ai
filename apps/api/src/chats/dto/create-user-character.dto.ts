@@ -6,6 +6,7 @@ import {
   IsString,
   Max,
   Min,
+  MaxLength,
   MinLength,
 } from "class-validator";
 
@@ -127,6 +128,18 @@ export class CreateUserCharacterDto {
   @IsOptional()
   @IsString()
   phobias?: string;
+
+  /** Свободные уточнения внешности из мастера («Дополнительные детали внешности»). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  customAppearance?: string;
+
+  /** Свободные уточнения лица из мастера («Дополнительные детали лица»). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  customFace?: string;
 
   @IsOptional()
   @IsString()

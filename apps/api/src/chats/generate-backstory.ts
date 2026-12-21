@@ -29,12 +29,16 @@ export interface Backstory {
 const FACT_FIELDS: { key: string; label: string }[] = [
   { key: "age", label: "Age" },
   { key: "gender", label: "Gender" },
+  { key: "orientation", label: "Sexual orientation" },
   { key: "nationality", label: "Nationality" },
   { key: "ethnicity", label: "Ethnicity" },
   { key: "personality", label: "Personality" },
   { key: "relationshipType", label: "Relationship role" },
   { key: "familyStatus", label: "Family status" },
   { key: "lifestyle", label: "Lifestyle" },
+  { key: "bodyType", label: "Body type" },
+  { key: "hairColor", label: "Hair color" },
+  { key: "eyeColor", label: "Eye color" },
 ];
 
 const LIST_FIELDS: { key: string; label: string }[] = [
@@ -71,7 +75,7 @@ const SYSTEM_PROMPT =
   'Respond with ONLY a valid minified JSON object of the exact shape ' +
   '{"childhoodMemory": string, "lifeStory": string, "phobias": string} and nothing else. ' +
   'The "childhoodMemory" is 1-2 sentences about a vivid memory from her childhood or adolescence. ' +
-  'The "lifeStory" is 2-3 sentences summarizing her life journey, defining events and how she became who she is. ' +
+  'The "lifeStory" is 2-3 sentences summarizing her life journey, defining events and how she became who she is; it must explain her occupation and hobbies and fit all the given facts. ' +
   'The "phobias" is 1 sentence naming one or two fears or phobias and why they haunt her.';
 
 /**

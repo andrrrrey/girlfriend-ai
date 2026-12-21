@@ -20,14 +20,25 @@ const INTERVAL_MS = 5000;
 const SLIDER_CSS = `
   .hero-slider {
     position: relative; margin: 8px 36px 0; border: 1px solid #313131; border-radius: 8px;
-    overflow: hidden; aspect-ratio: 1600 / 533; background: #1a0a1e; user-select: none;
+    overflow: hidden; aspect-ratio: 1600 / 400; background: #1a0a1e; user-select: none;
   }
   .hero-slide {
     position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s ease;
     pointer-events: none; display: block;
   }
   .hero-slide.active { opacity: 1; pointer-events: auto; }
-  .hero-slide img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+  /* Полоса баннера на 25% ниже самих картинок (3:1): картинка видна целиком —
+     текст и кнопки нарисованы на ней, обрезать нельзя, — а бока закрывает её же
+     размытая копия с плавным переходом. */
+  .hero-slide-bg {
+    position: absolute; inset: -24px; background-size: cover; background-position: center;
+    filter: blur(18px) brightness(0.75);
+  }
+  .hero-slide img {
+    position: relative; width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 12.5%, #000 16%, #000 84%, transparent 87.5%);
+    mask-image: linear-gradient(90deg, transparent 12.5%, #000 16%, #000 84%, transparent 87.5%);
+  }
   .hero-slider .sr-only {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
@@ -50,7 +61,10 @@ const SLIDER_CSS = `
   .hero-slider.paused .hero-dot.active .hero-dot-fill { animation-play-state: paused; }
   @keyframes hero-dot-progress { from { width: 0; } to { width: 100%; } }
   @media (max-width: 768px) {
-    .hero-slider { margin: 8px 16px 0; }
+    /* На телефоне баннер и так ~115px: оставляем пропорцию картинки, чтобы текст читался. */
+    .hero-slider { margin: 8px 16px 0; aspect-ratio: 1600 / 533; }
+    .hero-slide-bg { display: none; }
+    .hero-slide img { -webkit-mask-image: none; mask-image: none; }
     .hero-dots { left: 8px; right: 8px; bottom: 4px; gap: 4px; }
   }
 `;
@@ -86,15 +100,18 @@ export default function HeroSlider({ title }: { title: string }) {
       <h1 className="sr-only">{title}</h1>
       {SLIDES.map((s, i) => {
         const img = (
-          <img
-            src={s.src}
-            alt={s.alt}
-            width={1600}
-            height={533}
-            loading={i === 0 ? "eager" : "lazy"}
-            decoding="async"
-            draggable={false}
-          />
+          <>
+            <span className="hero-slide-bg" style={{ backgroundImage: `url("${s.src}")` }} aria-hidden />
+            <img
+              src={s.src}
+              alt={s.alt}
+              width={1600}
+              height={533}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+              draggable={false}
+            />
+          </>
         );
         const cls = `hero-slide${i === index ? " active" : ""}`;
         return s.href ? (

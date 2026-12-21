@@ -93,7 +93,7 @@ export class UsersService {
     if (!user) throw new NotFoundException("User not found");
 
     const [characterCount, isFollowing] = await Promise.all([
-      this.prisma.character.count({ where: { createdBy: user.id, isPublic: true, deletedAt: null } }),
+      this.prisma.character.count({ where: { createdBy: user.id, isPublic: true, deletedAt: null, hiddenAt: null } }),
       this.prisma.follow.findFirst({
         where: { followerId: viewerId, followeeId: user.id },
         select: { id: true },

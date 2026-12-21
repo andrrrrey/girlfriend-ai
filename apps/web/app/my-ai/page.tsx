@@ -11,7 +11,7 @@ import ScrollableTagsRow from "../components/ScrollableTagsRow";
 import LikeButton from "../components/LikeButton";
 import ShareModal from "../components/ShareModal";
 import { useT } from "../../context/language";
-import { characterDescription } from "../../lib/characterDescription";
+import { characterCardDescription } from "../../lib/characterDescription";
 
 const PAGE_CSS = `
   .my-ai-content {
@@ -584,7 +584,7 @@ export default function MyAIPage() {
             age: p["age"] as number | undefined,
             avatarUrl: c.avatarUrl,
             url: null,
-            description: characterDescription(p),
+            description: characterCardDescription(p),
             tags: (p["tags"] as string[]) || (p["traits"] as string[]) || [],
             featured: c.isPublic,
             createdAt: c.createdAt,

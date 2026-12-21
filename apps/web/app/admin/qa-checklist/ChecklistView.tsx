@@ -28,6 +28,7 @@ const WHO_LABEL: Record<NonNullable<CheckItem["who"]>, string> = {
   free: "Free",
   premium: "Premium",
   minor: "младше 18",
+  moderator: "модератор",
   admin: "админ",
 };
 

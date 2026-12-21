@@ -1668,7 +1668,7 @@ function ChatPageInner() {
             {isDemo && (
               <p style={{ color: "#f95bad", marginTop: 12, fontSize: 13 }}>
                 {t("chat.demoPlan", { limit: DEMO_MESSAGE_LIMIT })}{" "}
-                <Link href="/profile" style={{ color: "#f95bad" }}>{t("chat.subscribeArrow")}</Link>
+                <Link href="/subscription" style={{ color: "#f95bad" }}>{t("chat.subscribeArrow")}</Link>
               </p>
             )}
           </div>

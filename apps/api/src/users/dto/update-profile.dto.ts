@@ -22,7 +22,7 @@ export class UserPreferencesDto {
   @IsArray()
   @ArrayMaxSize(20)
   @IsString({ each: true })
-  @MaxLength(50, { each: true })
+  @MaxLength(80, { each: true })
   tags?: string[];
 }
 

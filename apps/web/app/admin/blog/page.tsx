@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../context/auth";
-import { admin, resizedMediaUrl, type BlogPost } from "../../../lib/api";
+import { admin, resizedMediaUrl, type BlogCoverStatus, type BlogPost } from "../../../lib/api";
 import { adminStyles } from "../admin-styles";
 import { AdminTabs } from "../AdminTabs";
 
@@ -34,14 +34,33 @@ export default function AdminBlogPage() {
   const router = useRouter();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [error, setError] = useState("");
+  const [covers, setCovers] = useState<BlogCoverStatus | null>(null);
 
   const load = () => {
     admin.getBlogPosts().then(setPosts).catch(() => {});
   };
 
   useEffect(() => {
-    if (!loading && user?.role === "admin") load();
+    if (loading || user?.role !== "admin") return;
+    load();
+    admin.getBlogCovers().then(setCovers).catch(() => {});
   }, [loading, user]);
+
+  // Пока рисуются обложки — следим за очередью и подставляем готовые.
+  const coversBusy = !!covers && (covers.queued > 0 || covers.currentId !== null);
+  useEffect(() => {
+    if (!coversBusy) return;
+    let missing = covers?.missing;
+    const timer = setInterval(async () => {
+      const next = await admin.getBlogCovers().catch(() => null);
+      if (!next) return;
+      if (next.missing !== missing || (!next.queued && !next.currentId)) load();
+      missing = next.missing;
+      setCovers(next);
+    }, 5000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coversBusy]);
 
   if (loading) return <div style={adminStyles.page}><p style={{ color: "#aaa" }}>Загрузка...</p></div>;
   if (!user || user.role !== "admin") {
@@ -55,6 +74,20 @@ export default function AdminBlogPage() {
       </div>
     );
   }
+
+  const runCovers = async (action: () => Promise<BlogCoverStatus>) => {
+    setError("");
+    try {
+      setCovers(await action());
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleMissingCovers = () => {
+    if (!covers || !confirm(`Нарисовать обложки для записей без картинки: ${covers.missing}? Каждая — одна платная генерация.`)) return;
+    void runCovers(() => admin.generateBlogCovers());
+  };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Удалить эту запись?")) return;
@@ -80,6 +113,23 @@ export default function AdminBlogPage() {
           </div>
 
           {error && <div style={adminStyles.error}>{error}</div>}
+
+          {covers && (coversBusy || covers.missing > 0) && (
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12, color: "#aaa", fontSize: 13 }}>
+              {coversBusy ? (
+                <>
+                  <span>Рисуются обложки, осталось: {covers.queued + (covers.currentId ? 1 : 0)}</span>
+                  <button onClick={() => runCovers(() => admin.stopBlogCovers())} style={adminStyles.btnSmall}>Остановить</button>
+                </>
+              ) : (
+                <>
+                  <span>Без обложки: {covers.missing}. Новые записи получают её автоматически.</span>
+                  <button onClick={handleMissingCovers} style={adminStyles.btnSmall}>Нарисовать недостающие</button>
+                </>
+              )}
+              {covers.lastError && <span style={{ color: "#e36466" }}>Ошибка: {covers.lastError}</span>}
+            </div>
+          )}
 
           {posts.length === 0 ? (
             <p style={{ color: "#848484" }}>Записей пока нет. Создайте первую.</p>
@@ -111,6 +161,14 @@ export default function AdminBlogPage() {
                       </div>
                     </div>
                     <div style={s.actions}>
+                      <button
+                        onClick={() => runCovers(() => admin.regenerateBlogCover(p.id))}
+                        style={adminStyles.btnSmall}
+                        disabled={covers?.currentId === p.id}
+                        title="Нарисовать обложку по тексту записи; текущая будет заменена"
+                      >
+                        {covers?.currentId === p.id ? "Рисуется..." : "Новая обложка"}
+                      </button>
                       <button onClick={() => router.push(`/admin/blog/${p.id}`)} style={adminStyles.btnSmall}>
                         Изменить
                       </button>

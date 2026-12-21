@@ -28,7 +28,7 @@ import {
   EYE_COLORS, HAIR_STYLES, HAIR_COLORS, BODY_TYPES, BREAST_SIZES, BUTT_SIZES,
   RELATIONSHIP_TYPES, FAMILY_STATUSES, LIFESTYLES, WORKS, HOBBIES,
   KINKS_1, KINKS_2, KINKS_3, STYLES, PERSONALITIES, STAGE_ICONS, AGE_MIN, AGE_MAX,
-  CHEVRON_SVG, GENERATE_BTN_SVG, VOICE_ICON_SVG, CHECK_SVG, LOADER_SVG, PREMIUM_BADGE_SVG,
+  CHEVRON_SVG, GENERATE_BTN_SVG, VOICE_ICON_SVG, CHECK_SVG, LOADER_SVG,
 } from "./data";
 import { svgIcon, PERSONALITY_ICONS, LIFESTYLE_ICONS } from "./icons";
 
@@ -166,7 +166,6 @@ const isMixedEthnicity = (name: string) => /^(mixed|смешанн(ая|ый|о�
 
 /** Иконка в розовом кружке — единый стиль вместо эмодзи. */
 const iconBadge = (name: string, size = 16) => `<span class="ic-badge">${svgIcon(name, size)}</span>`;
-const premiumGem = () => `<span class="ic-gem">${svgIcon("gem", 11)}</span>`;
 
 function dropdown(field: string, label: string, options: string[], def: string) {
   const opts = options.map((o) => `<div class="dropdown-option" data-value="${o}">${cvLabel(field, o)}</div>`).join("");
@@ -515,11 +514,11 @@ function stage08() {
   return `<div class="stage-content" id="stage-08-content">
     ${stageHeader(8, "create.stageMemories", true)}
     <div class="facial-scroll">
-      <div class="memory-field"><div class="memory-label">${tr("create.childhoodMemory")} ${PREMIUM_BADGE_SVG}</div>
+      <div class="memory-field"><div class="memory-label">${tr("create.childhoodMemory")}</div>
         <textarea class="memory-textarea" id="memory-childhood" placeholder="${tr("create.childhoodPlaceholder")}"></textarea></div>
-      <div class="memory-field"><div class="memory-label">${tr("create.lifeStory")} ${PREMIUM_BADGE_SVG}</div>
+      <div class="memory-field"><div class="memory-label">${tr("create.lifeStory")}</div>
         <textarea class="memory-textarea" id="memory-lifestory" placeholder="${tr("create.lifeStoryPlaceholder")}"></textarea></div>
-      <div class="memory-field"><div class="memory-label">${tr("create.phobias")} ${PREMIUM_BADGE_SVG}</div>
+      <div class="memory-field"><div class="memory-label">${tr("create.phobias")}</div>
         <textarea class="memory-textarea" id="memory-phobias" placeholder="${tr("create.phobiasPlaceholder")}"></textarea></div>
     </div>
     ${navButtons(7, 9)}
@@ -632,6 +631,10 @@ function buildContent() {
 
 /* ── Collect form data from DOM ───────────────── */
 
+/** Свободные уточнения внешности с шага 9 (вкладка перерисовывается — значения держим здесь). */
+const customDetails = { appearance: "", face: "" };
+const CUSTOM_DETAILS_MAX = 500;
+
 function collectFormData() {
   const sel = (f: string) => document.querySelector<HTMLElement>(`[data-field="${f}"]`)?.dataset?.selected;
   const card = (f: string) => document.querySelector<HTMLElement>(`.ethnicity-grid[data-field="${f}"] .ethnicity-card.selected`)?.dataset?.value;
@@ -680,6 +683,8 @@ function collectFormData() {
     childhoodMemory: (document.getElementById("memory-childhood") as HTMLTextAreaElement)?.value || undefined,
     lifeStory: (document.getElementById("memory-lifestory") as HTMLTextAreaElement)?.value || undefined,
     phobias: (document.getElementById("memory-phobias") as HTMLTextAreaElement)?.value || undefined,
+    customAppearance: customDetails.appearance.trim() || undefined,
+    customFace: customDetails.face.trim() || undefined,
   };
 }
 
@@ -850,6 +855,9 @@ function restoreFormState(): boolean {
     if (memLifestory && d.lifeStory) memLifestory.value = d.lifeStory;
     const memPhobias = document.getElementById("memory-phobias") as HTMLTextAreaElement | null;
     if (memPhobias && d.phobias) memPhobias.value = d.phobias;
+
+    customDetails.appearance = d.customAppearance ?? "";
+    customDetails.face = d.customFace ?? "";
 
     // Restore module-level state
     if (draft.previewImageUrl) previewImageUrl = draft.previewImageUrl;
@@ -1137,14 +1145,20 @@ function populatePreview() {
       </div>
       <div class="s9-custom-textareas">
         <div>
-          <div class="s9-custom-label">${tr("create.customAppearance")} ${premiumGem()}</div>
-          <textarea class="s9-custom-textarea" placeholder="${tr("create.customAppearancePh")}"></textarea>
+          <div class="s9-custom-label">${tr("create.customAppearance")}</div>
+          <textarea class="s9-custom-textarea" data-custom="appearance" maxlength="${CUSTOM_DETAILS_MAX}" placeholder="${tr("create.customAppearancePh")}">${escHtml(customDetails.appearance)}</textarea>
         </div>
         <div>
-          <div class="s9-custom-label">${tr("create.customFace")} ${premiumGem()}</div>
-          <textarea class="s9-custom-textarea" placeholder="${tr("create.customFacePh")}"></textarea>
+          <div class="s9-custom-label">${tr("create.customFace")}</div>
+          <textarea class="s9-custom-textarea" data-custom="face" maxlength="${CUSTOM_DETAILS_MAX}" placeholder="${tr("create.customFacePh")}">${escHtml(customDetails.face)}</textarea>
         </div>
       </div>`;
+    app.querySelectorAll<HTMLTextAreaElement>(".s9-custom-textarea").forEach((area) => {
+      area.oninput = () => {
+        customDetails[area.dataset.custom as keyof typeof customDetails] = area.value;
+        saveFormState(9);
+      };
+    });
   }
 
   // Personality tab — text rows
@@ -1262,6 +1276,8 @@ function buildAvatarPrompt(d: ReturnType<typeof collectFormData>, extraPrompts: 
     d.hairStylePrompt || (d.hairStyle ? `${toEnglishTag(d.hairStyle)} hairstyle` : ""),
     d.eyeColor ? `${toEnglishTag(d.eyeColor)} eyes` : "",
     d.bodyTypePrompt || (d.bodyType ? `${toEnglishTag(d.bodyType)} body` : ""),
+    // Свои уточнения с шага 9 — учитываются при перегенерации аватара и дальше в чате.
+    d.customFace, d.customAppearance,
     ...extraPrompts,
     "beautiful, high quality, detailed",
   ].filter(Boolean);

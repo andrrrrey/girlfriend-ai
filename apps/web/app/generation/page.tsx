@@ -1836,16 +1836,14 @@ function GenerationPageInner() {
                 </div>
               </div>
 
-              {/* Custom Prompt (Premium) */}
+              {/* Свой промпт доступен на любом тарифе */}
               <div className="custom-prompt-card" onClick={() => setPromptDetailsOpen(true)}>
                 <div className="custom-prompt-icon">
                   <svg viewBox="0 0 20 20" fill="none"><path d="M13.5 3.5l3 3L7 16H4v-3l9.5-9.5z" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 </div>
                 <div className="heading">
                   <span>{tr("gp.customPrompt")}</span>
-                  <span dangerouslySetInnerHTML={{ __html: PREMIUM_GEM }} />
                 </div>
-                <div className="premium-label">{tr("gp.premiumFeature")}</div>
                 {promptDetailsSelections.negativePromptTerms.length > 0 && (
                   <div className="editor-tags">
                     {promptDetailsSelections.negativePromptTerms.slice(0, 3).map((t) => <span key={t} className="editor-tag">{t}</span>)}
@@ -1970,9 +1968,7 @@ function GenerationPageInner() {
                 <div className="editor-text">
                   <div className="name" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                     {tr("prompt.title")}
-                    <span dangerouslySetInnerHTML={{ __html: PREMIUM_GEM }} />
                   </div>
-                  <div className="sub premium-label">{tr("gp.premiumFeature")}</div>
                 </div>
                 {promptDetailsSelections.negativePromptTerms.length > 0 && (
                   <div className="editor-tags">

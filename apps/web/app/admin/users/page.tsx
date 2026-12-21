@@ -149,6 +149,9 @@ const pageStyles: Record<string, React.CSSProperties> = {
   },
 };
 
+/** Роли, которые можно назначить пользователю. */
+const ROLE_LABELS: Record<string, string> = { user: "Пользователь", moderator: "Модератор", admin: "Админ" };
+
 export default function AdminUsersPage() {
   const { user, loading } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -223,9 +226,9 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleToggleRole = async (u: AdminUser) => {
-    const next = u.role === "admin" ? "user" : "admin";
-    if (!confirm(`Изменить роль ${u.email} на "${next}"?`)) return;
+  const handleRoleChange = async (u: AdminUser, next: string) => {
+    if (next === u.role) return;
+    if (!confirm(`Изменить роль ${u.email} на «${ROLE_LABELS[next] ?? next}»?`)) return;
     try {
       const updated = await admin.updateUser(u.id, { role: next });
       setUsers((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
@@ -325,10 +328,10 @@ export default function AdminUsersPage() {
                         <td style={pageStyles.td}>
                           <span
                             style={
-                              u.role === "admin" ? pageStyles.badgeAdmin : pageStyles.badgeUser
+                              u.role === "admin" || u.role === "moderator" ? pageStyles.badgeAdmin : pageStyles.badgeUser
                             }
                           >
-                            {u.role}
+                            {ROLE_LABELS[u.role] ?? u.role}
                           </span>
                         </td>
                         <td style={pageStyles.td}>
@@ -365,13 +368,17 @@ export default function AdminUsersPage() {
                             >
                               {u.subscription === "paid" ? "Убрать Premium" : "Дать Premium"}
                             </button>
-                            <button
-                              onClick={() => handleToggleRole(u)}
+                            <select
+                              value={u.role}
+                              onChange={(e) => handleRoleChange(u, e.target.value)}
                               style={{ ...pageStyles.btn, ...pageStyles.btnGhost }}
-                              title={u.role === "admin" ? "Снять права администратора" : "Дать права администратора"}
+                              title="Роль: модератор видит только раздел «Модерация»"
+                              aria-label={`Роль ${u.email}`}
                             >
-                              {u.role === "admin" ? "→ user" : "→ admin"}
-                            </button>
+                              {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                                <option key={value} value={value} style={{ background: "#1e1e1e" }}>{label}</option>
+                              ))}
+                            </select>
                             <button
                               onClick={() => handleDeleteUser(u)}
                               style={{ ...pageStyles.btn, ...pageStyles.btnDanger }}

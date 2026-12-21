@@ -11,6 +11,7 @@ import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma.service";
 import { CreateBlogPostDto } from "./dto/create-blog-post.dto";
 import { UpdateBlogPostDto } from "./dto/update-blog-post.dto";
+import { BlogCoverService } from "./blog-cover.service";
 import { excerptFromHtml, sanitizeBlogHtml, uniqueBlogSlug } from "./blog-seo";
 
 /** Допустимые категории записи. "All" — это фильтр «без категории», не значение. */
@@ -26,7 +27,10 @@ function normalizeCategory(value?: string): string {
 
 @Injectable()
 export class BlogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly covers: BlogCoverService,
+  ) {}
 
   // ─── Public ────────────────────────────────────────────────
 
@@ -113,12 +117,13 @@ export class BlogService {
     return post;
   }
 
-  async create(dto: CreateBlogPostDto) {
+  /** Запись без обложки получает её автоматически, в фоне. */
+  async create(dto: CreateBlogPostDto, adminId: string) {
     const slug = await uniqueBlogSlug(this.prisma, dto.title);
     const content = sanitizeBlogHtml(dto.content);
     const excerpt = (dto.excerpt && dto.excerpt.trim()) || excerptFromHtml(content);
     const isPublished = dto.isPublished ?? false;
-    return this.prisma.blogPost.create({
+    const post = await this.prisma.blogPost.create({
       data: {
         title: dto.title,
         slug,
@@ -131,9 +136,11 @@ export class BlogService {
         publishedAt: isPublished ? new Date() : null,
       },
     });
+    if (!post.coverImageUrl) this.covers.enqueue(post.id, adminId);
+    return post;
   }
 
-  async update(id: string, dto: UpdateBlogPostDto) {
+  async update(id: string, dto: UpdateBlogPostDto, adminId: string) {
     const existing = await this.getById(id);
 
     const data: Prisma.BlogPostUpdateInput = {};
@@ -159,7 +166,9 @@ export class BlogService {
       }
     }
 
-    return this.prisma.blogPost.update({ where: { id }, data });
+    const post = await this.prisma.blogPost.update({ where: { id }, data });
+    if (!post.coverImageUrl) this.covers.enqueue(id, adminId);
+    return post;
   }
 
   async remove(id: string) {

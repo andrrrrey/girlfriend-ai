@@ -50,6 +50,12 @@ export async function uniqueSlug(
 }
 
 /**
+ * Версия текстов: 2 — описание по всем полям мастера + короткий текст для карточки.
+ * Тексты старых версий обновляет только бэкфилл из админки (это платные запросы).
+ */
+const SEO_VERSION = 2;
+
+/**
  * Гарантирует, что у персонажа есть slug и SEO-описание (bio/appearance).
  * Идемпотентно: генерит только недостающее. Безопасно вызывать в фоне.
  *
@@ -58,6 +64,7 @@ export async function uniqueSlug(
 export async function ensureCharacterSeo(
   prisma: PrismaService,
   characterId: string,
+  opts: { refreshOutdated?: boolean } = {},
 ): Promise<void> {
   const character = await prisma.character.findFirst({
     where: { id: characterId, deletedAt: null },
@@ -66,29 +73,33 @@ export async function ensureCharacterSeo(
   if (!character) return;
 
   const personality = (character.personality as Record<string, unknown> | null) || {};
-  const seo = personality.seo as { bio?: string } | undefined;
+  const seo = personality.seo as { bio?: string; version?: number } | undefined;
   const hasSlug = typeof personality.slug === "string" && (personality.slug as string).length > 0;
-  const hasBio = !!(seo && seo.bio);
+  const hasBio = !!(seo && seo.bio) && !(opts.refreshOutdated && (seo.version ?? 1) < SEO_VERSION);
   if (hasSlug && hasBio) return;
 
-  const updated: Record<string, unknown> = { ...personality };
+  const updated: Record<string, unknown> = {};
   if (!hasSlug) {
     updated.slug = await uniqueSlug(prisma, character.name, character.id);
   }
   if (!hasBio) {
     const generated = await generateSeoBio(character.name, personality);
-    updated.seo = { ...generated, version: 1, generatedAt: new Date().toISOString() };
+    updated.seo = { ...generated, version: SEO_VERSION, generatedAt: new Date().toISOString() };
   }
 
+  // Генерация идёт десятки секунд, а параллельно пишутся приветствия — перечитываем
+  // personality прямо перед записью, чтобы их не затереть.
+  const fresh = await prisma.character.findUnique({ where: { id: character.id }, select: { personality: true } });
+  const current = (fresh?.personality as Record<string, unknown> | null) ?? personality;
   await prisma.character.update({
     where: { id: character.id },
-    data: { personality: updated as Prisma.InputJsonValue },
+    data: { personality: { ...current, ...updated } as Prisma.InputJsonValue },
   });
 }
 
 /**
  * Фоновый бэкфилл SEO для всех персонажей: проставляет slug и генерит описание
- * там, где его нет. Запускается БЕЗ await (fire-and-forget): возвращает общее
+ * там, где его нет или оно старой версии. Запускается БЕЗ await (fire-and-forget): возвращает общее
  * число персонажей сразу, а обработку ведёт последовательно с паузой, чтобы не
  * перегружать AI-провайдера.
  *
@@ -103,7 +114,7 @@ export async function backfillAllCharacterSeo(prisma: PrismaService): Promise<nu
   void (async () => {
     for (const { id } of all) {
       try {
-        await ensureCharacterSeo(prisma, id);
+        await ensureCharacterSeo(prisma, id, { refreshOutdated: true });
       } catch {
         // Сбойного персонажа пропускаем, продолжаем остальных.
       }
