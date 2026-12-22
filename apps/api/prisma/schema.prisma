@@ -67,6 +67,7 @@ model User {
   siteSubscription SiteSubscription?
   gameProgress     GameProgress[]
   withdrawals      WithdrawalRequest[]
+  liveChatMessages LiveChatMessage[]
 
   @@map("users")
 }
@@ -169,6 +170,8 @@ model Character {
   telegramBots TelegramBot[]
   reports      Report[]
   aiJobs       AiJob[]
+  liveSessions LiveStreamSession[]
+  liveSettings LiveStreamSettings[]
 
   @@map("characters")
 }
@@ -1409,4 +1412,61 @@ model WithdrawalRequest {
   @@index([status, receivedAt])
   @@index([userId])
   @@map("withdrawal_requests")
+}
+
+// ─── Прямой эфир (/live): видео с relay-kit и чат зрителей ───
+
+/// Одна строка (id = "default"), заполняется в админке
+model LiveStreamSettings {
+  id            String   @id
+  enabled       Boolean  @default(false)
+  relayBaseUrl  String   @default("") @map("relay_base_url")
+  // Зашифрован CryptoService
+  relayTokenEnc String?  @map("relay_token_enc")
+  streamPath    String   @map("stream_path")
+  flvUrl        String   @default("") @map("flv_url")
+  hlsUrl        String   @default("") @map("hls_url")
+  characterId   String?  @map("character_id") @db.Uuid
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  character Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+
+  @@map("live_stream_settings")
+}
+
+model LiveStreamSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  characterId String    @map("character_id") @db.Uuid
+  streamPath  String    @map("stream_path")
+  // live | ended
+  status      String    @default("live")
+  startedAt   DateTime  @map("started_at")
+  endedAt     DateTime? @map("ended_at")
+
+  character Character         @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  messages  LiveChatMessage[]
+
+  @@index([status, startedAt])
+  @@map("live_stream_sessions")
+}
+
+model LiveChatMessage {
+  // Порядок и курсор истории; id — для ack, дедупликации и доставки в relay
+  seq       Int      @id @default(autoincrement())
+  id        String   @unique @default(uuid()) @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  // Ник на момент отправки
+  username  String
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  session LiveStreamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, seq])
+  @@index([createdAt])
+  @@index([userId])
+  @@map("live_chat_messages")
 }

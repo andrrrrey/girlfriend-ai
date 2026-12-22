@@ -964,3 +964,14 @@ img.media-broken {
   .topnav-search-icon-btn, .topnav-credits-plus { display: none; }
   .topnav-logo-mobile svg, .topnav-logo-mobile img { width: 100px; height: auto; }
 }
+
+/* ─── Прямой эфир: метка в меню и плашка «сейчас в эфире» ─── */
+.live-tag {
+  padding: 2px 6px; border-radius: 4px; background: #ff2d55; color: #fff;
+  font-size: 10px; font-weight: 700; line-height: 1.2; letter-spacing: 0.04em;
+}
+.live-banner {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 12px 16px;
+  border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft);
+  color: #fff; font-size: 14px; font-weight: 600; text-decoration: none;
+}

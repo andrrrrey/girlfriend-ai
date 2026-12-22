@@ -12,6 +12,7 @@ import FilterGroups from "./components/FilterGroups";
 import FilterDropdown from "./components/FilterDropdown";
 import StoriesRail from "./components/StoriesRail";
 import HeroSlider from "./components/HeroSlider";
+import LiveBanner from "./components/LiveBanner";
 import { formatTag } from "../lib/tags";
 import { characterCardDescription, escapeHtml } from "../lib/characterDescription";
 import { AGE_RANGES, styleFilterValue, useApplyPreferences } from "../lib/preferences";
@@ -528,6 +529,8 @@ export default function HomePage() {
       <style>{PAGE_CSS}</style>
       <div className="content">
         <HeroSlider title={t("home.heroTitle")} />
+
+        <LiveBanner />
 
         <StoriesRail onOpenProfile={handleOpenProfile} />
 

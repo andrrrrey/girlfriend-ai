@@ -195,6 +195,14 @@ function refreshAccessToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
+/**
+ * Access-токен для соединений в обход apiFetch (WebSocket эфира).
+ * refresh=true — прежний токен сервер уже отверг, получить новый.
+ */
+export async function getAccessToken(refresh = false): Promise<string | null> {
+  return refresh ? refreshAccessToken() : (getTokens()?.accessToken ?? null);
+}
+
 /** Собственно один сетевой запрос обновления токена. См. refreshAccessToken. */
 async function doRefreshAccessToken(): Promise<string | null> {
   const tokens = getTokens();

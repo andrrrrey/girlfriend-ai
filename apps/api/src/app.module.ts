@@ -53,6 +53,7 @@ import { ContentModerationModule } from "./admin/content-moderation/content-mode
 import { ProactiveAdminModule } from "./admin/proactive/proactive-admin.module";
 import { GamesModule } from "./games/games.module";
 import { QaModule } from "./qa/qa.module";
+import { LiveStreamModule } from "./live-stream/live-stream.module";
 
 @Module({
   imports: [
@@ -91,6 +92,7 @@ import { QaModule } from "./qa/qa.module";
     ProactiveAdminModule, // Инициативные сообщения: политика и A/B-статистика (админка)
     QaModule,         // Чек-лист тестирования по отдельной ссылке (/qa/:key)
     GamesModule,      // Игры-свидания из пакета студии: витрина, проигрыватель, медиа, прогресс
+    LiveStreamModule, // Прямой эфир: статус relay-kit, WebSocket-чат зрителей
   ],
   controllers: [HealthController], // GET /health — для Docker healthcheck и readiness probe
   providers: [

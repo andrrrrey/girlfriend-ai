@@ -7,9 +7,10 @@ import { useAuth } from "../../context/auth";
 import { useGeneration } from "../../context/generation";
 import { useT } from "../../context/language";
 import { chats } from "../../lib/api";
+import { useLiveCurrent } from "../../lib/live";
 import Logo from "./Logo";
 
-type ActivePage = "home" | "shorts" | "chat" | "gallery" | "generate" | "create-character" | "my-ai" | "games" | "settings" | "admin" | "profile";
+type ActivePage = "home" | "shorts" | "live" | "chat" | "gallery" | "generate" | "create-character" | "my-ai" | "games" | "settings" | "admin" | "profile";
 
 export default function Sidebar({
   activePage,
@@ -23,6 +24,7 @@ export default function Sidebar({
   const { user, logout } = useAuth();
   const { notificationHistory } = useGeneration();
   const { lang, setLang, t } = useT();
+  const liveStream = useLiveCurrent();
   const [langOpen, setLangOpen] = useState(false);
   // Defer the localStorage read until after hydration to avoid SSR/client
   // markup mismatch (server has no localStorage → would render "Creator
@@ -103,6 +105,13 @@ export default function Sidebar({
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
           <span className="label">{t("nav.shorts")}</span>
         </Link>
+        {liveStream?.enabled && (
+          <Link href="/live" className={navLinkClass("live")}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19 5a10 10 0 010 14M5 19A10 10 0 015 5"/></svg>
+            <span className="label">{t("nav.live")}</span>
+            {liveStream.live && <span className="live-tag">LIVE</span>}
+          </Link>
+        )}
         <Link href="/games" className={navLinkClass("games")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="7" y1="10" x2="7" y2="14"/><line x1="5" y1="12" x2="9" y2="12"/><circle cx="16" cy="11" r="0.8" fill="currentColor"/><circle cx="18" cy="13" r="0.8" fill="currentColor"/></svg>
           <span className="label">{t("nav.dates")}</span>

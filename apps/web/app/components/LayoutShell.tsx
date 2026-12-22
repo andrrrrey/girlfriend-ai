@@ -9,11 +9,11 @@ import SiteFooter from "./SiteFooter";
 
 const NO_SHELL_ROUTES = ["/login", "/register", "/verify-email"];
 
-/* Полноэкранные разделы (чат, шортсы) занимают весь вьюпорт и скроллятся
+/* Полноэкранные разделы (чат, шортсы, эфир) занимают весь вьюпорт и скроллятся
    внутри себя: футер под ними дал бы лишнюю прокрутку страницы. */
-const NO_FOOTER_ROUTES = ["/chat", "/shorts"];
+const NO_FOOTER_ROUTES = ["/chat", "/shorts", "/live"];
 
-type ActivePage = "home" | "shorts" | "chat" | "gallery" | "generate" | "create-character" | "my-ai" | "games" | "settings" | "admin" | "profile";
+type ActivePage = "home" | "shorts" | "live" | "chat" | "gallery" | "generate" | "create-character" | "my-ai" | "games" | "settings" | "admin" | "profile";
 
 function getActivePage(pathname: string): ActivePage | undefined {
   if (pathname === "/") return "home";
@@ -24,6 +24,7 @@ function getActivePage(pathname: string): ActivePage | undefined {
   if (pathname.startsWith("/generation")) return "generate";
   if (pathname.startsWith("/gallery")) return "gallery";
   if (pathname.startsWith("/shorts")) return "shorts";
+  if (pathname.startsWith("/live")) return "live";
   if (pathname.startsWith("/my-ai")) return "my-ai";
   if (pathname.startsWith("/games")) return "games";
   if (pathname.startsWith("/settings") || pathname.startsWith("/telegram")) return "settings";

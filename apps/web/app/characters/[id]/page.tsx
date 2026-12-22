@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { resizedMediaUrl } from "../../../lib/api";
 import { localizeOption } from "../../../lib/optionLabel";
 import { getCharacterForSeo, type SeoCharacter } from "../../../lib/serverApi";
+import LiveBanner from "../../components/LiveBanner";
 import CharacterPageActions from "./CharacterPageActions";
 
 // ISR: после первой генерации био страница кэшируется на час.
@@ -117,6 +118,8 @@ export default async function CharacterDetailPage({ params }: PageProps) {
           </div>
         )}
       </header>
+
+      <LiveBanner characterId={character.id} />
 
       <CharacterPageActions characterId={character.id} />
 

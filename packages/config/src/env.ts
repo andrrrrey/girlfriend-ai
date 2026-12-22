@@ -138,6 +138,23 @@ const EnvSchema = z.object({
    */
   TELEGRAM_POLLING: z.string().optional(),
 
+  // ─── Прямой эфир (/live) ────────────────────────────────────────────────────
+  // Адреса, токен relay-kit и персонаж задаются в админке: «Прямой эфир».
+  /** Сколько ждать возвращения потока, прежде чем закрыть сессию эфира */
+  LIVE_OFFLINE_GRACE_MS: z.coerce.number().int().min(0).default(30_000),
+  /** Лимит длины сообщения; relay-kit принимает не больше 300 */
+  LIVE_CHAT_MAX_CHARS: z.coerce.number().int().min(1).max(300).default(300),
+  LIVE_CHAT_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60_000).default(2_000),
+  LIVE_CHAT_MAX_PER_MIN: z.coerce.number().int().min(1).default(10),
+  LIVE_CHAT_IP_MAX_PER_MIN: z.coerce.number().int().min(1).default(30),
+  LIVE_CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
+  /** Лимит WebSocket-соединений на один инстанс API */
+  LIVE_WS_MAX_CLIENTS: z.coerce.number().int().min(1).default(500),
+  /** Разрешённые Origin через запятую; по умолчанию — origin из WEB_URL */
+  LIVE_WS_ORIGINS: z.string().optional(),
+  /** Сколько доверенных прокси перед API дописывают X-Forwarded-For (0 — не доверять) */
+  LIVE_WS_TRUSTED_PROXIES: z.coerce.number().int().min(0).default(1),
+
   // ─── Request Tracing ────────────────────────────────────────────────────────
   /**
    * Имя HTTP-заголовка для сквозной трассировки запросов (X-Request-ID).

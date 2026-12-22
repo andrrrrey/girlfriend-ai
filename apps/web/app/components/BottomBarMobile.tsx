@@ -9,7 +9,8 @@ export default function BottomBarMobile() {
   const pathname = usePathname();
   const { t } = useT();
 
-  if (pathname.startsWith("/shorts")) return null;
+  // В эфире на этом месте поле ввода чата.
+  if (pathname.startsWith("/shorts") || pathname.startsWith("/live")) return null;
 
   const isActive = (path: string) => {
     if (path === "/") return pathname === "/";

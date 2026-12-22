@@ -9,6 +9,7 @@
  */
 
 import type { Character } from "./api";
+import type { LiveCurrent, LiveHistory } from "./live";
 
 const API_URL = process.env.API_INTERNAL_URL || "http://localhost:8080";
 
@@ -136,4 +137,23 @@ export async function listBlogPostsForSeo(opts?: {
     page: data.page ?? 1,
     pageSize: data.pageSize ?? (opts?.limit ?? 8),
   };
+}
+
+async function getLiveJson<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Статус прямого эфира (GET /live/current); null — API недоступен. */
+export function getLiveCurrent(): Promise<LiveCurrent | null> {
+  return getLiveJson<LiveCurrent>("/live/current");
+}
+
+/** Последние сообщения чата эфира (GET /live/chat/messages). */
+export function getLiveHistory(): Promise<LiveHistory | null> {
+  return getLiveJson<LiveHistory>("/live/chat/messages");
 }

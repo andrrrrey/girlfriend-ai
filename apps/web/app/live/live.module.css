@@ -1,0 +1,122 @@
+/* Страница занимает экран под верхней панелью (46px), прокручивается только лента чата. */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  height: calc(100dvh - 46px);
+  padding: 16px;
+}
+
+.videoColumn { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.title { font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100% - 40px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #000;
+}
+.stage:fullscreen { max-height: none; border: 0; border-radius: 0; }
+.video { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.badge {
+  position: absolute; top: 12px; left: 12px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #ff2d55; }
+
+.notice {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 16px; text-align: center;
+  color: var(--text-muted); font-size: 14px;
+}
+.notice strong { color: #fff; font-size: 18px; }
+
+.controls { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+.control {
+  height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--control-radius);
+  background: rgba(18, 18, 18, 0.85); color: #fff;
+  font: 600 13px var(--font-main); cursor: pointer;
+}
+.control:hover { border-color: var(--accent); }
+
+.chat {
+  min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); overflow: hidden;
+}
+.feedWrap { position: relative; flex: 1; min-height: 0; }
+.feed {
+  height: 100%; padding: 12px; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+}
+.empty { margin: auto; color: var(--text-muted); font-size: 13px; }
+.message { max-width: 100%; padding: 5px 8px; border-radius: 6px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.own { background: var(--accent-soft); }
+.author { color: var(--accent); font-weight: 700; margin-right: 2px; }
+.pending { opacity: 0.65; }
+.failed { color: #ff7b7b; }
+
+.older, .unseen {
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-input); color: #fff;
+  padding: 5px 12px; font: 600 12px var(--font-main); cursor: pointer;
+}
+.older { align-self: center; }
+.older:disabled { opacity: 0.5; }
+.unseen { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); border-color: var(--accent); }
+
+.error {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-top: 1px solid var(--border);
+  color: #ff7b7b; font-size: 13px;
+}
+.error button { border: 0; background: none; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+
+.composer { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.composer input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: var(--control-radius);
+  background: var(--surface-input); color: #fff;
+  /* 16px: мельче — и iOS увеличивает страницу при фокусе. */
+  font: 500 16px var(--font-main); outline: none;
+}
+.composer input:focus { border-color: var(--accent); }
+.composer input:disabled { opacity: 0.6; }
+.counter, .counterOver { flex-basis: 100%; text-align: right; font-size: 12px; color: var(--text-muted); }
+.counterOver { color: #ff7b7b; }
+
+.send, .register {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 40px; padding: 0 16px; border-radius: var(--control-radius);
+  color: #fff; font: 700 14px var(--font-main); text-decoration: none; cursor: pointer;
+}
+.send { border: 0; background: linear-gradient(90deg, #f95bad, #ff0084); }
+.send:disabled { opacity: 0.45; cursor: default; }
+.register { border: 1px solid var(--border); }
+
+.signIn {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 12px; border-top: 1px solid var(--border);
+  text-align: center; font-size: 14px;
+}
+.signIn div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.disabled { flex: 1; padding: 80px 24px; text-align: center; color: var(--text-muted); }
+.disabled h1 { margin-bottom: 10px; color: #fff; font-size: 24px; }
+
+@media (max-width: 1024px) {
+  .room { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .videoColumn { gap: 6px; }
+  .stage { max-height: 45dvh; }
+  .title { font-size: 15px; }
+}
