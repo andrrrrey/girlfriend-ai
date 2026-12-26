@@ -145,6 +145,22 @@ function getTokens(): TokenPair | null {
 }
 
 /**
+ * ID пользователя, которому принадлежит текущий accessToken (поле sub в JWT).
+ * Токен общий для всех вкладок, поэтому аккаунт мог смениться в другой вкладке.
+ * Подпись не проверяется — только для сверки на клиенте.
+ */
+export function getTokenUserId(): string | null {
+  const payload = getTokens()?.accessToken.split(".")[1];
+  if (!payload) return null;
+  try {
+    const { sub } = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown };
+    return typeof sub === "string" ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Сохраняет оба токена в localStorage.
  * Вызывается после login, register и successful token refresh.
  *

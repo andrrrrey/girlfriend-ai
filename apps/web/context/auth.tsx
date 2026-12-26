@@ -42,7 +42,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import { auth as authApi, users, type UserProfile } from "../lib/api";
+import { auth as authApi, getTokenUserId, users, type UserProfile } from "../lib/api";
 
 /**
  * Значение контекста аутентификации.
@@ -83,13 +83,15 @@ const PROFILE_CACHE_KEY = "userProfile";
 
 /**
  * Читает закешированный профиль из localStorage.
- * Возвращает null на сервере (SSR) или если кеша нет/он битый.
+ * Возвращает null на сервере (SSR), если кеша нет/он битый или он остался
+ * от другого аккаунта (например, токены заменило подтверждение почты).
  */
 function readCachedProfile(): UserProfile | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(PROFILE_CACHE_KEY);
-    return raw ? (JSON.parse(raw) as UserProfile) : null;
+    const profile = raw ? (JSON.parse(raw) as UserProfile) : null;
+    return profile && profile.id === getTokenUserId() ? profile : null;
   } catch {
     return null;
   }
@@ -203,6 +205,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     }
   }, [refreshProfile]);
+
+  /**
+   * Смена аккаунта в другой вкладке (вход, выход, подтверждение почты): токены
+   * в localStorage общие, поэтому запросы этой вкладки уже идут от нового
+   * аккаунта. Без синхронизации форма профиля показывала бы данные прежнего
+   * аккаунта и сохраняла их в новый. Обычная ротация токена id не меняет.
+   */
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      // key === null — localStorage.clear()
+      if (e.key !== null && e.key !== "accessToken" && e.key !== "refreshToken") return;
+      const tokenUserId = getTokenUserId();
+      if (tokenUserId === userId) return;
+      setUser(null);
+      if (tokenUserId) {
+        setLoading(true);
+        refreshProfile().finally(() => setLoading(false));
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [userId, refreshProfile]);
 
   /**
    * Вход в систему.

@@ -550,7 +550,7 @@ function AccountTab() {
     }
     setSaving(true); setMsg(null);
     try {
-      await users.updateProfile({ nickname: nickname || undefined, avatarUrl: avatarUrl || undefined, aboutMe: bio || undefined });
+      await users.updateProfile({ nickname: nickname || undefined, avatarUrl: avatarUrl || undefined, aboutMe: bio });
       const nonEmpty = socialLinks.filter((u) => u.trim());
       await Promise.all(nonEmpty.map((url) => {
         const p = detectProvider(url);
@@ -1117,7 +1117,8 @@ export default function ProfilePage() {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <div className="pp-wrap">
-        <ProfileContent />
+        {/* key: поля форм заполняются при монтировании — при смене аккаунта форму пересоздаём */}
+        <ProfileContent key={user.id} />
       </div>
     </>
   );
