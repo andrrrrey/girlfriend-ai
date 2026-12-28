@@ -17,6 +17,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { PrismaService } from "../prisma.service";
+import { isTokenRevoked } from "./token-revocation";
 import { loadEnv } from "@repo/config";
 
 /**
@@ -25,6 +26,7 @@ import { loadEnv } from "@repo/config";
  */
 interface JwtPayload {
   sub: string; // userId — устанавливается в AuthService.createTokenPair()
+  iat?: number; // время выдачи, секунды — ставит JwtService
 }
 
 /**
@@ -57,7 +59,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    *
    * @param payload — декодированный JWT payload { sub: userId }
    * @returns объект пользователя — будет присвоен req.user
-   * @throws UnauthorizedException — если пользователь не найден (удалён)
+   * @throws UnauthorizedException — если пользователь не найден (удалён) или токен отозван сменой пароля
    */
   async validate(payload: JwtPayload) {
     const user = await this.prisma.user.findUnique({
@@ -71,6 +73,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         lang: true,
         contentMode: true,    // Режим контента для серверной фильтрации фидов
         isAdult: true,
+        sessionsRevokedAt: true,
         // passwordHash и другие чувствительные поля — НЕ выбираем
       },
     });
@@ -80,7 +83,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
+    const { sessionsRevokedAt, ...result } = user;
+    if (isTokenRevoked(payload.iat, sessionsRevokedAt)) throw new UnauthorizedException();
+
     // Возвращаемый объект становится req.user в контроллерах
-    return user;
+    return result;
   }
 }

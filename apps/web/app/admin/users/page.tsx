@@ -7,6 +7,7 @@ import { admin, type AdminUser, type AdminUserDetailedStats } from "../../../lib
 import { adminStyles } from "../admin-styles";
 import { AdminTabs } from "../AdminTabs";
 import { UserWalletPanel } from "./UserWalletPanel";
+import { UserPasswordPanel } from "./UserPasswordPanel";
 
 const pageStyles: Record<string, React.CSSProperties> = {
   badge: {
@@ -405,7 +406,7 @@ export default function AdminUsersPage() {
                                 }
                               }}
                               style={{ ...pageStyles.btn, ...pageStyles.btnGhost }}
-                              title="Кошелёк кредитов и использованные модели"
+                              title="Кошелёк кредитов, смена пароля и использованные модели"
                             >
                               {expandedUser === u.id ? "Скрыть" : "Детали"}
                             </button>
@@ -416,6 +417,7 @@ export default function AdminUsersPage() {
                         <tr style={{ borderBottom: "1px solid #1e1e1e" }}>
                           <td colSpan={9} style={{ padding: "12px 20px", background: "#111" }}>
                             <UserWalletPanel userId={u.id} />
+                            <UserPasswordPanel user={u} />
                             {loadingStats ? (
                               <span style={{ color: "#888", fontSize: 12 }}>Загрузка...</span>
                             ) : detailedStats && detailedStats.modelsUsed.length > 0 ? (

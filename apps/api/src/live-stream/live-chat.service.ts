@@ -5,6 +5,7 @@
 
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import type { LiveChatMessage } from "@prisma/client";
+import { isTokenRevoked } from "../auth/token-revocation";
 import { SchedulerService } from "../common/scheduler.service";
 import { ModerationService } from "../moderation/moderation.service";
 import { PrismaService } from "../prisma.service";
@@ -111,7 +112,7 @@ export class LiveChatService implements OnModuleInit {
     return { sessionId: session.id, messages: page.map(toDto), nextCursor };
   }
 
-  async send(userId: string, ip: string, rawContent: string): Promise<SendResult> {
+  async send(userId: string, ip: string, rawContent: string, issuedAtSec: number): Promise<SendResult> {
     const content = normalizeText(rawContent);
     if (!content) return { ok: false, code: "BAD_REQUEST" };
     if (content.length > this.config.chat.maxChars) return { ok: false, code: "TOO_LONG" };
@@ -120,12 +121,12 @@ export class LiveChatService implements OnModuleInit {
     const retryAfterMs = await this.limiter.hit(userId, ip);
     if (retryAfterMs > 0) return { ok: false, code: "RATE_LIMIT", retryAfterMs };
 
-    // Аккаунт могли удалить уже после подключения.
+    // Аккаунт могли удалить или сменить ему пароль уже после подключения.
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { id: true, nickname: true },
+      select: { id: true, nickname: true, sessionsRevokedAt: true },
     });
-    if (!user) return { ok: false, code: "UNAUTHORIZED" };
+    if (!user || isTokenRevoked(issuedAtSec, user.sessionsRevokedAt)) return { ok: false, code: "UNAUTHORIZED" };
 
     const username = displayName(user);
     if (!(await this.isAllowed(userId, username, content))) return { ok: false, code: "FORBIDDEN" };

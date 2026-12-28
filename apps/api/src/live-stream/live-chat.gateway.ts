@@ -39,7 +39,7 @@ const CLOSE_RESTART = 1012;
 interface Client {
   ip: string;
   alive: boolean;
-  user: { id: string; expiresAtMs: number } | null;
+  user: { id: string; issuedAtSec: number; expiresAtMs: number } | null;
   /** Кадры одного клиента обрабатываются по очереди: auth раньше chat.send. */
   queue: Promise<void>;
   frames: { since: number; count: number };
@@ -178,8 +178,8 @@ export class LiveChatGateway implements OnApplicationBootstrap, OnModuleDestroy 
   private async onAuth(ws: WebSocket, client: Client, token: string): Promise<void> {
     client.user = null;
     try {
-      const payload = await this.jwt.verifyAsync<{ sub: string; exp: number }>(token);
-      client.user = { id: payload.sub, expiresAtMs: payload.exp * 1000 };
+      const payload = await this.jwt.verifyAsync<{ sub: string; iat: number; exp: number }>(token);
+      client.user = { id: payload.sub, issuedAtSec: payload.iat, expiresAtMs: payload.exp * 1000 };
       this.send(ws, { type: "auth.ok", userId: payload.sub });
     } catch {
       this.send(ws, { type: "error", code: "UNAUTHORIZED" });
@@ -193,7 +193,7 @@ export class LiveChatGateway implements OnApplicationBootstrap, OnModuleDestroy 
       return this.send(ws, { type: "error", code: "UNAUTHORIZED", clientMsgId });
     }
     try {
-      const result = await this.chat.send(client.user.id, client.ip, content);
+      const result = await this.chat.send(client.user.id, client.ip, content, client.user.issuedAtSec);
       if (!result.ok) {
         const { code, retryAfterMs } = result;
         return this.send(ws, { type: "error", code, clientMsgId, ...(retryAfterMs ? { retryAfterMs } : {}) });

@@ -86,7 +86,7 @@ describe("LiveChatGateway", () => {
     client.send({ ...sendFrame, userId: "other", username: "admin" });
     expect(await client.next()).toEqual({ type: "auth.ok", userId: "u1" });
     expect(await client.next()).toMatchObject({ type: "chat.ack", clientMsgId: "c1" });
-    expect(chat.send).toHaveBeenCalledWith("u1", "127.0.0.1", "hi");
+    expect(chat.send).toHaveBeenCalledWith("u1", "127.0.0.1", "hi", expect.any(Number));
     expect(chat.deliver).toHaveBeenCalledTimes(1);
   });
 

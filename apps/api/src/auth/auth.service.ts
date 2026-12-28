@@ -5,6 +5,7 @@
  * Схема токенов:
  * - Access-token:  JWT, подписан JWT_SECRET, TTL = JWT_TTL_SECONDS (по умолчанию 7 дней).
  *                  Payload: { sub: userId }. Не хранится в БД — stateless.
+ *                  Токены старше User.sessionsRevokedAt отклоняет JwtStrategy.
  * - Refresh-token: UUID v4, хранится в таблице Session.
  *                  TTL = REFRESH_TOKEN_TTL_DAYS (30 дней).
  *                  Ротируется при каждом использовании (старая сессия удаляется).
@@ -18,8 +19,11 @@
  */
 
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
+  NotFoundException,
   UnauthorizedException,
   ForbiddenException,
 } from "@nestjs/common";
@@ -43,6 +47,8 @@ export interface TokenPair {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -233,12 +239,68 @@ export class AuthService {
         passwordHash,
         passwordResetToken: null,
         passwordResetTokenExpiresAt: null,
+        sessionsRevokedAt: new Date(),
       },
     });
 
     await this.prisma.session.deleteMany({ where: { userId: user.id } });
 
     return { message: "Password has been reset successfully" };
+  }
+
+  /**
+   * Новый пароль пользователю от администратора (без старого пароля).
+   *
+   * Администраторам — и себе, и другим — так пароль не меняют: иначе один админ
+   * мог бы войти под именем другого. Для них есть профиль и письмо сброса.
+   * Все прежние входы закрываются сразу: refresh-сессии удаляются, а выданные
+   * access-токены отклоняются по sessionsRevokedAt.
+   *
+   * @returns emailVerified — false, если войти нельзя до подтверждения почты
+   */
+  async setPasswordByAdmin(
+    actorUserId: string,
+    userId: string,
+    newPassword: string,
+  ): Promise<{ emailVerified: boolean }> {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { role: true, emailVerified: true, passwordHash: true },
+    });
+    if (!user) throw new NotFoundException("Пользователь не найден или удалён");
+    if (user.role === "admin") {
+      throw new ForbiddenException(
+        userId === actorUserId
+          ? "Свой пароль меняйте в профиле: там нужен текущий пароль"
+          : "Нельзя задать пароль другому администратору: он может сменить его сам в профиле или через «Забыли пароль?»",
+      );
+    }
+    // Служебные аккаунты (боты комментариев) создаются с заглушкой вместо хеша — вход им закрыт.
+    if (!user.passwordHash.startsWith("$2")) {
+      throw new BadRequestException("Это служебный аккаунт без пароля: вход под ним закрыт");
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+
+    await this.prisma.$transaction(async (tx) => {
+      // Условия повторяются: за время хеширования пользователя могли удалить или сделать админом.
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, deletedAt: null, role: { not: "admin" } },
+        data: {
+          passwordHash,
+          passwordResetToken: null,
+          passwordResetTokenExpiresAt: null,
+          sessionsRevokedAt: new Date(),
+        },
+      });
+      if (count === 0) {
+        throw new ConflictException("Данные пользователя изменились, обновите страницу и повторите");
+      }
+      await tx.session.deleteMany({ where: { userId } });
+    });
+
+    this.logger.log(`password of user ${userId} set by admin ${actorUserId}`);
+    return { emailVerified: user.emailVerified };
   }
 
   async resendVerification(email: string): Promise<{ message: string }> {

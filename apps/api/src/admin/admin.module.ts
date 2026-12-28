@@ -20,6 +20,7 @@ import { AdminService } from "./admin.service";
 import { PrismaService } from "../prisma.service";
 import { ModerationService } from "../moderation/moderation.service";
 import { S3Module } from "../s3/s3.module";
+import { AuthModule } from "../auth/auth.module";
 import { CommentGenService } from "./comment-gen/comment-gen.service";
 import { ModelPricingService } from "./model-pricing/model-pricing.service";
 import { FinanceModelService } from "./finance-model/finance-model.service";
@@ -36,7 +37,7 @@ import { ChatDiagnosticsService } from "./chat-diagnostics/chat-diagnostics.serv
  * в других модулях приложения.
  */
 @Module({
-  imports: [S3Module],
+  imports: [S3Module, AuthModule],
   controllers: [AdminController, AdminUploadController],
   providers: [AdminService, CommentGenService, ModelPricingService, FinanceModelService, ChatDiagnosticsService, PrismaService, ModerationService],
   exports: [AdminService],

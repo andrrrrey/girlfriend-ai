@@ -4,6 +4,7 @@ import { displayName, LiveChatService, normalizeText } from "./live-chat.service
 jest.mock("../moderation/moderation.service", () => ({ ModerationService: class {} }));
 
 const USER = { id: "11111111-2222-4333-8444-555555555555", nickname: "Nick" };
+const ISSUED_AT = 1_000; // время выдачи токена, секунды
 const row = (seq: number) => ({
   seq, id: `m${seq}`, sessionId: "s", userId: USER.id, username: "Nick", content: `t${seq}`, createdAt: new Date(0),
 });
@@ -33,7 +34,7 @@ function setup() {
 describe("LiveChatService.send", () => {
   it("сохраняет сообщение с ником из профиля", async () => {
     const t = setup();
-    const res = await t.service.send(USER.id, "ip", "  hi \n there ");
+    const res = await t.service.send(USER.id, "ip", "  hi \n there ", ISSUED_AT);
     expect(res).toMatchObject({ ok: true, message: { username: "Nick", content: "hi there", userId: USER.id } });
   });
 
@@ -43,7 +44,7 @@ describe("LiveChatService.send", () => {
     ["x".repeat(11), "TOO_LONG"],
   ])("отклоняет %j: %s, не расходуя лимит", async (content, code) => {
     const t = setup();
-    expect(await t.service.send(USER.id, "ip", content)).toEqual({ ok: false, code });
+    expect(await t.service.send(USER.id, "ip", content, ISSUED_AT)).toEqual({ ok: false, code });
     expect(t.limiter.hit).not.toHaveBeenCalled();
   });
 
@@ -52,12 +53,14 @@ describe("LiveChatService.send", () => {
       ["OFFLINE", (t) => t.status.snapshot.mockReturnValue({ live: false, sessionId: "s", startedAt: null, relay: "ok" })],
       ["RATE_LIMIT", (t) => t.limiter.hit.mockResolvedValue(1500)],
       ["UNAUTHORIZED", (t) => t.prisma.user.findFirst.mockResolvedValue(null)],
+      // Пароль сменили после выдачи токена.
+      ["UNAUTHORIZED", (t) => t.prisma.user.findFirst.mockResolvedValue({ ...USER, sessionsRevokedAt: new Date(1_001_000) })],
       ["FORBIDDEN", (t) => t.moderation.check.mockResolvedValue({ allowed: false, category: "minor", source: "rules" })],
     ];
     for (const [code, arrange] of cases) {
       const t = setup();
       arrange(t);
-      expect(await t.service.send(USER.id, "ip", "hi")).toMatchObject({ ok: false, code });
+      expect(await t.service.send(USER.id, "ip", "hi", ISSUED_AT)).toMatchObject({ ok: false, code });
       expect(t.prisma.liveChatMessage.create).not.toHaveBeenCalled();
     }
   });
@@ -68,7 +71,7 @@ describe("LiveChatService.send", () => {
       t.status.snapshot.mockReturnValue({ live: false, sessionId: null, startedAt: null, relay: "ok" });
       return { allowed: true };
     });
-    expect(await t.service.send(USER.id, "ip", "hi")).toEqual({ ok: false, code: "OFFLINE" });
+    expect(await t.service.send(USER.id, "ip", "hi", ISSUED_AT)).toEqual({ ok: false, code: "OFFLINE" });
   });
 
   it("зависшая LLM-модерация не держит чат дольше таймаута", async () => {
@@ -77,7 +80,7 @@ describe("LiveChatService.send", () => {
       const t = setup();
       t.moderation.check.mockImplementation((_t, o) =>
         o.llmTexts.length ? new Promise(() => undefined) : Promise.resolve({ allowed: true }));
-      const pending = t.service.send(USER.id, "ip", "hi");
+      const pending = t.service.send(USER.id, "ip", "hi", ISSUED_AT);
       await jest.advanceTimersByTimeAsync(5_000);
       expect(await pending).toMatchObject({ ok: true });
     } finally {

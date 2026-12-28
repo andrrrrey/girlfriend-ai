@@ -26,16 +26,19 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
   Query,
+  Req,
   Res,
   UseGuards,
 } from "@nestjs/common";
 import type { Response } from "express";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard, Roles } from "../auth/guards/roles.guard";
+import { AuthService } from "../auth/auth.service";
 import { AdminService } from "./admin.service";
 import { BillingConfigService } from "../billing/billing-config.service";
 import { CommentGenService } from "./comment-gen/comment-gen.service";
@@ -43,6 +46,7 @@ import { UpsertSettingsDto } from "./dto/upsert-settings.dto";
 import { CreateCharacterDto } from "./dto/create-character.dto";
 import { UpdateCharacterDto } from "./dto/update-character.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
+import { SetUserPasswordDto } from "./dto/set-user-password.dto";
 import { CreateCharacterOptionDto } from "./dto/create-character-option.dto";
 import { UpdateCharacterOptionDto } from "./dto/update-character-option.dto";
 import { CreateAppearanceCategoryDto } from "./dto/create-appearance-category.dto";
@@ -86,6 +90,7 @@ export class AdminController {
     private readonly modelPricing: ModelPricingService,
     private readonly financeModel: FinanceModelService,
     private readonly chatDiagnostics: ChatDiagnosticsService,
+    private readonly auth: AuthService,
   ) {}
 
   // ─── Settings ──────────────────────────────────────────────
@@ -336,6 +341,23 @@ export class AdminController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetUserLimits(@Param("id") id: string) {
     await this.adminService.resetUserLimits(id);
+  }
+
+  /**
+   * Задаёт пользователю новый пароль и завершает его сессии.
+   *
+   * `POST /admin/users/:id/password`
+   *
+   * @returns `{ emailVerified }` — пароль и хеш в ответ не попадают.
+   */
+  @Post("users/:id/password")
+  @HttpCode(HttpStatus.OK)
+  async setUserPassword(
+    @Req() req: any,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SetUserPasswordDto,
+  ) {
+    return this.auth.setPasswordByAdmin(req.user.id, id, dto.newPassword);
   }
 
   @Delete("users/:id")

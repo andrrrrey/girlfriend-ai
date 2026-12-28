@@ -1735,6 +1735,14 @@ export const admin = {
     return apiFetch(`/admin/users/${id}`, { method: "DELETE" });
   },
 
+  /** Новый пароль пользователю (POST /admin/users/:id/password). Администраторам — запрещено сервером. */
+  async setUserPassword(id: string, newPassword: string): Promise<{ emailVerified: boolean }> {
+    return apiFetch(`/admin/users/${id}/password`, {
+      method: "POST",
+      body: JSON.stringify({ newPassword }),
+    });
+  },
+
   async getUserStats(id: string): Promise<AdminUserDetailedStats> {
     return apiFetch<AdminUserDetailedStats>(`/admin/users/${id}/stats`);
   },
