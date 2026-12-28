@@ -177,8 +177,13 @@ describe("PaymentsService.createCheckout", () => {
     });
   });
 
-  it("Premium нельзя купить поверх активного автопродления", async () => {
-    const { service } = setup({}, { status: "active", autoRenew: true, expiresAt: new Date(Date.now() + 1000) });
+  it("при автопродлении можно перейти на другой тариф", async () => {
+    const { service } = setup({}, { status: "active", autoRenew: true, productId: "other", expiresAt: new Date(Date.now() + 1000) });
+    await expect(service.createCheckout(USER, PRODUCT.id, "coingate")).resolves.toMatchObject({ paymentId: "pay-1" });
+  });
+
+  it("тот же Premium нельзя купить поверх активного автопродления", async () => {
+    const { service } = setup({}, { status: "active", autoRenew: true, productId: PRODUCT.id, expiresAt: new Date(Date.now() + 1000) });
     await expect(service.createCheckout(USER, PRODUCT.id, "coingate")).rejects.toMatchObject({ response: { error: "SUBSCRIPTION_ACTIVE" } });
   });
 

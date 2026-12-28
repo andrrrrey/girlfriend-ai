@@ -38,7 +38,7 @@ import { DEFAULT_SCENE_SELECTIONS, type SceneSelections } from "../components/Sc
 import { DEFAULT_CAMERA_SELECTIONS, type CameraSelections } from "../components/CameraModal";
 import { DEFAULT_PROMPT_DETAILS_SELECTIONS, type PromptDetailsSelections } from "../components/PromptDetailsModal";
 import PremiumPopup, { premiumPopupFromError, type PremiumLimitType } from "../components/PremiumPopup";
-import { ApiError } from "../../lib/api";
+import { ApiError, billing, type PriceItems } from "../../lib/api";
 import { styleGenerationStyle } from "../../lib/optionImage";
 
 const CharacterModal = dynamic(() => import("../components/CharacterModal"), { ssr: false });
@@ -970,7 +970,10 @@ const VIDEO_MODE_MODELS: Record<string, GenModel> = {
   img2vid: { id: "atlascloud/van-2.6/image-to-video", name: "Van 2.6 (NSFW, I2V)", description: "Image-to-video, uncensored", provider: "atlascloud" },
   continue: { id: "alibaba/wan-2.7/image-to-video", name: "Wan 2.7 (Continue)", description: "Continue / extend existing video", provider: "atlascloud" },
 };
-const VIDEO_MODE_MODEL_IDS = new Set(Object.values(VIDEO_MODE_MODELS).map((m) => m.id));
+/** Качественное видео: сервер выбирает Wan 2.7 1080p (VIDEO_QUALITY_MODEL в apps/api/src/generation/models.ts). */
+const QUALITY_VIDEO_MODEL = "alibaba/wan-2.7/text-to-video";
+const QUALITY_IMG2VID_MODEL = "alibaba/wan-2.7/image-to-video";
+const VIDEO_MODE_MODEL_IDS = new Set([...Object.values(VIDEO_MODE_MODELS).map((m) => m.id), QUALITY_VIDEO_MODEL]);
 
 const PREMIUM_GEM = `<svg viewBox="0 0 15.86 13.51" fill="none"><path d="M12.09.5l.01-.5c.27.01.54.08.77.21.24.13.44.31.59.53l2.08 2.88c.22.31.33.68.31 1.06-.02.38-.16.74-.41 1.03L9.21 12.9c-.15.19-.34.34-.56.45-.22.11-.47.17-.72.17s-.5-.06-.72-.17c-.22-.11-.41-.26-.56-.45L.41 5.71c-.25-.29-.39-.65-.41-1.03-.02-.38.09-.75.31-1.06l2.08-2.88c.15-.22.36-.4.59-.53.24-.13.5-.2.77-.21h8.33V.5zM5.3 5.31l2.64 6.37 2.65-6.37H5.3zM1.39 5.31l5.4 6.22-2.58-6.22H1.39zm10.28 0l-2.59 6.21 5.39-6.21h-2.8zM3.7 1.01a.68.68 0 0 0-.48.3l-2.08 2.88c-.03.04-.05.07-.06.12h3.21l2.14-3.31H3.79zm1.77 3.3h4.95L8.3 1H7.6zm6.14 0h3.19c-.02-.04-.04-.08-.06-.12l-2.08-2.87a.72.72 0 0 0-.49-.3L12.08 1H9.48l2.13 3.31z" fill="url(#pg)"/><defs><linearGradient id="pg" x1="0" y1="6.76" x2="15.86" y2="6.76" gradientUnits="userSpaceOnUse"><stop stop-color="#F95BAD"/><stop offset="1" stop-color="#FF0084"/></linearGradient></defs></svg>`;
 
@@ -1062,6 +1065,11 @@ function GenerationPageInner() {
   const [selectedVideoModel, setSelectedVideoModel] = useState("wan2.1");
   const [imageModels, setImageModels] = useState<GenModel[]>(DEFAULT_IMAGE_MODELS);
   const [videoModels, setVideoModels] = useState<GenModel[]>(DEFAULT_VIDEO_MODELS);
+  const [videoQuality, setVideoQuality] = useState<"fast" | "quality">("fast");
+  const [prices, setPrices] = useState<PriceItems | null>(null);
+  useEffect(() => {
+    billing.getPrices().then(({ items }) => setPrices(items)).catch(() => undefined);
+  }, []);
   const [characterOpen, setCharacterOpen] = useState(false);
   const [characterSelections, setCharacterSelections] = useState<CharacterSelections>(DEFAULT_CHARACTER_SELECTIONS);
   const [characterOptions, setCharacterOptions] = useState<CharacterOption[]>([]);
@@ -1394,6 +1402,27 @@ function GenerationPageInner() {
     });
   }, [characterOptions, poseOptions, appearanceOptions, sceneOptions, cameraOptions, activeTab]);
 
+  // Качественную модель админ может выключить в настройках.
+  const qualityAvailable = videoModels.some((m) => m.id === QUALITY_VIDEO_MODEL);
+  const effectiveQuality = qualityAvailable ? videoQuality : "fast";
+  const qualityChoice = activeTab === "video" && videoSubTab !== "continue";
+  /** Варианты качества с ценой одного ролика в текущем режиме. */
+  const qualityOptions = (["fast", "quality"] as const)
+    .filter((quality) => quality === "fast" || qualityAvailable)
+    .map((quality) => {
+      const img2vid = videoSubTab === "img2vid";
+      const model =
+        quality === "quality"
+          ? img2vid ? QUALITY_IMG2VID_MODEL : QUALITY_VIDEO_MODEL
+          : img2vid ? VIDEO_MODE_MODELS.img2vid.id : selectedVideoModel;
+      const price = prices ? prices.video_models[model] ?? prices.video : null;
+      return {
+        quality,
+        name: tr(quality === "fast" ? "gp.videoFast" : "gp.videoQuality"),
+        price: price === null ? "" : tr("tokens.costUnit", { credits: price }),
+      };
+    });
+
   const handleGenerate = useCallback(async () => {
     if ((!prompt.trim() && !hasAnySelection) || !canGenerate || submitting) return;
     setSubmitting(true);
@@ -1427,6 +1456,7 @@ function GenerationPageInner() {
           mode,
           initImageKey: mode === "img2vid" ? initMediaKey ?? undefined : undefined,
           initVideoKey: mode === "continue" ? initMediaKey ?? undefined : undefined,
+          quality: mode === "continue" ? undefined : effectiveQuality,
         };
         // Готовый персонаж в видео с нуля: сервер добавит его внешность в промпт.
         if (mode === "scratch" && selectedCharacter) spec.characterId = selectedCharacter.id;
@@ -1466,7 +1496,7 @@ function GenerationPageInner() {
     } finally {
       setSubmitting(false);
     }
-  }, [prompt, selectedModel, selectedVideoModel, canGenerate, submitting, activeTab, videoSubTab, aspectRatio, count, initMediaKey, promptDetailsSelections, buildSpec, hasAnySelection, startGeneration, selectedCharacter, activeContentMode, showPremiumGate]);
+  }, [prompt, selectedModel, selectedVideoModel, canGenerate, submitting, activeTab, videoSubTab, effectiveQuality, aspectRatio, count, initMediaKey, promptDetailsSelections, buildSpec, hasAnySelection, startGeneration, selectedCharacter, activeContentMode, showPremiumGate]);
 
   const toggleSelect = useCallback((jobId: string) => {
     setSelectedItems((prev) => {
@@ -1731,9 +1761,11 @@ function GenerationPageInner() {
                 onClick={() => setModelDropdownOpen((v) => !v)}
               >
                 <div className="sort-text">
-                  <span className="label">{tr("gp.aiModel")}</span>
+                  <span className="label">{tr(qualityChoice ? "gp.videoQualityLabel" : "gp.aiModel")}</span>
                   <span className="value">
-                    {activeTab === "video"
+                    {qualityChoice
+                      ? qualityOptions.find((o) => o.quality === effectiveQuality)?.name
+                      : activeTab === "video"
                       ? (VIDEO_MODE_MODELS[videoSubTab]?.name
                         || videoModels.find((m) => m.id === selectedVideoModel)?.name || "Wan 2.1")
                       : (imageModels.find((m) => m.id === selectedModel)?.name || "Realistic Vision")
@@ -1744,7 +1776,17 @@ function GenerationPageInner() {
               </div>
               {modelDropdownOpen && (
                 <div className="model-dropdown">
-                  {(activeTab === "video"
+                  {qualityChoice && qualityOptions.map((o) => (
+                    <div
+                      key={o.quality}
+                      className={`model-dropdown-item${o.quality === effectiveQuality ? " active" : ""}`}
+                      onClick={() => { setVideoQuality(o.quality); setModelDropdownOpen(false); }}
+                    >
+                      <span>{o.name}</span>
+                      {o.price && <span className="model-dropdown-desc">{o.price}</span>}
+                    </div>
+                  ))}
+                  {!qualityChoice && (activeTab === "video"
                     ? (VIDEO_MODE_MODELS[videoSubTab]
                       ? [VIDEO_MODE_MODELS[videoSubTab]]
                       : videoModels.filter((m) => !m.description?.includes("SFW only") && !VIDEO_MODE_MODEL_IDS.has(m.id)))

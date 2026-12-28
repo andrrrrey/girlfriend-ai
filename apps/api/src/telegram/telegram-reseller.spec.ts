@@ -88,7 +88,7 @@ describe("Бот для клиентов (RESELLER): обработчик", () =
         actor: expect.objectContaining({ id: OWNER }),
         source: "telegram",
         externalId: "101",
-        enforceLimits: false,
+        enforceLimits: true,
         routeIntents: true,
       }),
     );

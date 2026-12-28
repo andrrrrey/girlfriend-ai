@@ -16,8 +16,17 @@ export const IMAGE_MODELS = [
 export const VIDEO_MODELS = [
   { id: "atlascloud/van-2.6/text-to-video", name: "Van 2.6 (NSFW)", description: "Text-to-video, uncensored", provider: "atlascloud" },
   { id: "atlascloud/van-2.6/image-to-video", name: "Van 2.6 (NSFW, I2V)", description: "Image-to-video, uncensored", provider: "atlascloud" },
+  { id: "alibaba/wan-2.7/text-to-video", name: "Wan 2.7 (1080p)", description: "Text-to-video, high quality", provider: "atlascloud" },
   { id: "alibaba/wan-2.7/image-to-video", name: "Wan 2.7 (Continue)", description: "Continue / extend existing video", provider: "atlascloud" },
 ];
+
+export type VideoQuality = "fast" | "quality";
+
+/** Модели «качественного» видео по режиму; «быстрое» — обычные модели режима. */
+export const VIDEO_QUALITY_MODEL = {
+  scratch: "alibaba/wan-2.7/text-to-video",
+  img2vid: "alibaba/wan-2.7/image-to-video",
+} as const;
 
 /** Дефолтные модели видео по режиму генерации. */
 export const VIDEO_MODE_DEFAULT_MODEL: Record<string, string> = {

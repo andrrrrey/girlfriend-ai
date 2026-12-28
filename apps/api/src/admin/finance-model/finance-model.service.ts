@@ -196,7 +196,8 @@ export class FinanceModelService {
         kind: p.kind,
         title: p.title,
         priceUsd: p.priceMinor / 100,
-        credits: p.credits,
+        // Годовой тариф выдаёт токены порциями: в модель идёт всё, что получит покупатель.
+        credits: p.credits * p.creditGrants,
         periodDays: p.periodDays,
         active: p.active,
       })),

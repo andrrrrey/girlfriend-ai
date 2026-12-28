@@ -52,6 +52,13 @@ export class ProductDto {
   @Max(3650)
   periodDays?: number | null;
 
+  /** Порций кредитов за срок Premium, по одной раз в 30 дней. Не передано — остаётся как было. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  creditGrants?: number;
+
   @IsBoolean()
   active!: boolean;
 
@@ -62,6 +69,12 @@ export class ProductDto {
   @IsOptional()
   @IsBoolean()
   isDefault?: boolean;
+}
+
+export class TariffPresetDto {
+  /** Снять с продажи продукты, которых нет в наборе */
+  @IsBoolean()
+  disableOthers!: boolean;
 }
 
 export class PaymentRefundDto {

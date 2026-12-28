@@ -10,6 +10,8 @@ function fakeDb() {
   const payments: any[] = [];
   const transactions: any[] = [];
   const subs: any[] = [];
+  const schedules: any[] = [];
+  const cancellations: any[] = [];
   const users: any[] = [{ id: USER, subscription: "free", paymentsBlockedAt: null, paymentsBlockReason: null }];
   const prisma: any = {
     $queryRaw: async () => [],
@@ -59,12 +61,26 @@ function fakeDb() {
       },
       update: async ({ where, data }: any) => Object.assign(subs.find((s) => s.id === where.id), data),
     },
+    creditGrantSchedule: {
+      create: async ({ data }: any) => schedules.push({ status: "active", ...data }),
+      updateMany: async ({ where, data }: any) =>
+        schedules.filter((s) => s.transactionId === where.transactionId && s.status === where.status).forEach((s) => Object.assign(s, data)),
+    },
+    subscriptionCancellation: {
+      upsert: async ({ create }: any) => {
+        if (!cancellations.some((c) => c.externalSubscriptionId === create.externalSubscriptionId)) {
+          cancellations.push({ id: `cancel-${cancellations.length + 1}`, doneAt: null, ...create });
+        }
+      },
+      findMany: async () => cancellations.filter((c) => !c.doneAt),
+      update: async ({ where, data }: any) => Object.assign(cancellations.find((c) => c.id === where.id), data),
+    },
     user: {
       update: async ({ where, data }: any) => Object.assign(users.find((u) => u.id === where.id), data),
     },
   };
   prisma.$transaction = async (fn: (tx: unknown) => unknown) => fn(prisma);
-  return { prisma, payments, transactions, subs, users };
+  return { prisma, payments, transactions, subs, users, schedules, cancellations };
 }
 
 function creditPayment(extra: Record<string, unknown> = {}) {
@@ -101,6 +117,63 @@ const event = (kind: NormalizedEvent["kind"], txId?: string, extra: Partial<Norm
 });
 
 describe("FulfillmentService", () => {
+  describe("тарифы", () => {
+    const yearly = (extra = {}) =>
+      creditPayment({ productKind: "premium", credits: 300, creditGrants: 12, periodDays: 365, ...extra });
+
+    it("год: сразу одна порция, остальные 11 — по расписанию; возврат останавливает выдачу", async () => {
+      db.payments.push(yearly());
+      await service.apply("upgate", event("paid", "SALE:1"));
+      expect(balance).toBe(300);
+      expect(db.schedules).toEqual([expect.objectContaining({ credits: 300, remaining: 11, status: "active" })]);
+      await service.apply("upgate", event("refund", "REFUND:1", { relatedExternalTransactionId: "SALE:1" }));
+      expect(balance).toBe(0);
+      expect(db.schedules[0].status).toBe("canceled");
+    });
+
+    it("смена тарифа отменяет прежнее автопродление и сохраняет оставшиеся дни", async () => {
+      db.payments.push(yearly({ periodDays: 30, creditGrants: 1 }));
+      await service.apply("upgate", event("paid", "SALE:1", { externalSubscriptionId: "old-sub" }));
+      const oldExpiry = db.subs[0].expiresAt.getTime();
+      db.payments.push(yearly({ id: "pay-2", externalId: "ext-2", periodDays: 30, creditGrants: 1 }));
+      await service.apply("upgate", event("paid", "SALE:2", { externalPaymentId: "ext-2", externalSubscriptionId: "new-sub" }));
+      expect(provider.cancelSubscription).toHaveBeenCalledTimes(1);
+      expect(provider.cancelSubscription.mock.calls[0][0].externalSubscriptionId).toBe("old-sub");
+      expect(db.cancellations[0].doneAt).toBeInstanceOf(Date);
+      expect(db.subs[0]).toMatchObject({ externalSubscriptionId: "new-sub", originPaymentId: "pay-2", autoRenew: true });
+      expect(db.subs[0].expiresAt.getTime()).toBe(oldExpiry + 30 * DAY);
+      // Запоздалый постбэк старой подписки не ломает новую.
+      await service.apply("upgate", event("subscription_update", undefined, { externalSubscriptionId: "old-sub", subscription: { autoRenew: false, version: 9 } }));
+      expect(db.subs[0].autoRenew).toBe(true);
+      // Возврат за старый тариф не отключает новый.
+      await service.apply("upgate", event("refund", "REFUND:1", { relatedExternalTransactionId: "SALE:1" }));
+      expect(db.subs[0].status).toBe("active");
+      expect(db.payments[0].needsReview).toBe(true);
+    });
+
+    it("возврат после сгорания не списывает те же токены второй раз", async () => {
+      db.payments.push(yearly({ creditGrants: 1 }));
+      await service.apply("upgate", event("paid", "SALE:1"));
+      balance = 0; // остаток сгорел вместе с подпиской
+      wallet.expiredSince.mockResolvedValue(true);
+      await service.apply("upgate", event("refund", "REFUND:1", { relatedExternalTransactionId: "SALE:1" }));
+      expect(balance).toBe(0);
+      expect(db.payments[0].status).toBe("refunded");
+    });
+
+    it("сбой отмены у провайдера повторяется, деньги второй раз не выдаются", async () => {
+      db.payments.push(yearly({ creditGrants: 1 }));
+      await service.apply("upgate", event("paid", "SALE:1", { externalSubscriptionId: "old-sub" }));
+      db.payments.push(yearly({ id: "pay-2", externalId: "ext-2", creditGrants: 1 }));
+      provider.cancelSubscription.mockRejectedValueOnce(new Error("down"));
+      const paid = event("paid", "SALE:2", { externalPaymentId: "ext-2" });
+      await expect(service.apply("upgate", paid)).rejects.toThrow("down");
+      await service.apply("upgate", paid);
+      expect(balance).toBe(600);
+      expect(db.cancellations[0].doneAt).toBeInstanceOf(Date);
+    });
+  });
+
   let db: ReturnType<typeof fakeDb>;
   let wallet: any;
   let balance: number;
@@ -113,6 +186,7 @@ describe("FulfillmentService", () => {
     const seen = new Set<string>();
     wallet = {
       ensureWallet: jest.fn(),
+      expiredSince: jest.fn(async () => false),
       creditTx: jest.fn(async (_db: unknown, params: any) => {
         if (seen.has(params.operationKey)) return;
         seen.add(params.operationKey);

@@ -15,6 +15,8 @@ import { PrismaService } from "../prisma.service";
 import { WalletService } from "../billing/wallet.service";
 import { PaymentRegistryService } from "./payment-registry.service";
 import type { NormalizedEvent, PaymentProviderId } from "./payment-provider";
+import { scheduleGrants, setGrantsActive } from "./credit-grants";
+import { presetTitleEn } from "./tariff-preset";
 
 type Db = Prisma.TransactionClient;
 
@@ -23,6 +25,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Из каких статусов возможен неденежный переход. */
 const OPEN_STATUSES = ["created", "pending", "failed", "expired", "canceled"];
+/** Статусы платежа, по которому товар уже выдавали. */
+const PURCHASED_STATUSES = ["paid", "refunded", "partially_refunded", "charged_back"];
 const PURCHASE_TYPES = ["sale", "rebill"];
 
 /** Событие пришло раньше данных, от которых зависит (например, возврат раньше оплаты). */
@@ -59,8 +63,12 @@ export class FulfillmentService {
       if (!isUniqueViolation(err)) throw err;
     }
 
-    if (found.userId) await this.flushProviderCancel(found.userId);
+    // Письмо раньше обращений к провайдеру: при их сбое событие повторится, а письмо — нет.
     if (found.status !== "paid") await this.sendPurchaseConfirmation(found.id);
+    if (found.userId) {
+      await this.flushProviderCancel(found.userId);
+      await this.flushReplacedSubscriptions(found.userId);
+    }
   }
 
   /**
@@ -73,15 +81,17 @@ export class FulfillmentService {
     try {
       const p = await this.prisma.payment.findUnique({
         where: { id: paymentId },
-        include: { user: { select: { email: true } } },
+        include: { user: { select: { email: true } }, product: { select: { code: true } } },
       });
       if (!p || p.status !== "paid" || !p.user?.email) return;
       const amount = `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`;
+      const title = presetTitleEn(p.product?.code) ?? p.productTitle;
+      const tokens = p.creditGrants > 1 ? `${p.credits} tokens every 30 days (${p.creditGrants} times)` : `${p.credits} tokens`;
       const ref = p.id.slice(0, 8).toUpperCase();
       const lines = [
         `Thank you for your purchase. Order ${ref}, paid ${p.paidAt?.toISOString().slice(0, 10) ?? ""}.`,
         p.productKind === "premium"
-          ? `Product: ${p.productTitle}. Paid period: ${p.periodDays ?? 0} days.${p.credits > 0 ? ` Includes ${p.credits} tokens.` : ""}`
+          ? `Product: ${title}. Paid period: ${p.periodDays ?? 0} days.${p.credits > 0 ? ` Includes ${tokens}.` : ""}`
           : `Product: ${p.credits} tokens (add-on pack).`,
         `Total paid: ${amount}, including applicable taxes. Seller: V.L. CINTARA LIMITED (Cyprus, HE 499710).`,
         p.recurringAuthorizedAt
@@ -223,6 +233,7 @@ export class FulfillmentService {
         reason: payment.productTitle,
       });
     }
+    await scheduleGrants(db, payment, tx.id);
     if (payment.productKind === "premium") await this.extendPremium(db, provider, payment, event);
   }
 
@@ -232,6 +243,10 @@ export class FulfillmentService {
     const now = Date.now();
     const base = existing?.status === "active" ? Math.max(now, existing.expiresAt.getTime()) : now;
     const expiresAt = new Date(base + (payment.periodDays ?? 0) * DAY_MS);
+    // Смена тарифа: прежнее автопродление отменяем, оставшиеся дни добавлены к новому сроку.
+    if (existing?.externalSubscriptionId && existing.autoRenew && existing.originPaymentId !== payment.id) {
+      await this.queueCancellation(db, userId, existing.provider, existing.externalSubscriptionId);
+    }
     // Продление может прийти без данных подписки: тогда сохраняем уже известные.
     const same = existing?.originPaymentId === payment.id ? existing : null;
     const externalSubscriptionId = event.externalSubscriptionId ?? same?.externalSubscriptionId ?? null;
@@ -256,7 +271,17 @@ export class FulfillmentService {
    */
   private async onSubscriptionUpdate(db: Db, payment: Payment, event: NormalizedEvent) {
     const sub = await db.siteSubscription.findFirst({ where: { originPaymentId: payment.id } });
-    if (!sub) throw new PaymentEventNotReadyError(`subscription not found for update ${event.eventKey}`);
+    if (!sub) {
+      const current = payment.userId ? await db.siteSubscription.findUnique({ where: { userId: payment.userId } }) : null;
+      // Оплату уже выдали, а подписка другая: тариф сменили. Автопродление старого не нужно.
+      if (PURCHASED_STATUSES.includes(payment.status) && current) {
+        if (event.subscription?.autoRenew && event.externalSubscriptionId) {
+          await this.queueCancellation(db, current.userId, payment.provider, event.externalSubscriptionId);
+        }
+        return;
+      }
+      throw new PaymentEventNotReadyError(`subscription not found for update ${event.eventKey}`);
+    }
     const version = event.subscription?.version;
     const stale = version !== undefined && sub.lastEventVersion !== null && version <= sub.lastEventVersion;
     if (sub.status !== "active" || stale) return;
@@ -295,7 +320,12 @@ export class FulfillmentService {
     });
 
     if (!full) return this.flag(db, payment.id, "Частичный возврат: Premium и остаток кредитов проверить вручную");
+    await setGrantsActive(db, target.id, false);
     if (payment.productKind !== "premium" || !payment.userId) return;
+    const sub = await db.siteSubscription.findUnique({ where: { userId: payment.userId } });
+    if (sub && sub.originPaymentId !== payment.id) {
+      return this.flag(db, payment.id, "Возврат за прежний тариф: срок Premium по новому тарифу проверить вручную");
+    }
     const latest = history.filter((tx) => PURCHASE_TYPES.includes(tx.type)).at(-1);
     if (latest?.id === target.id) {
       await this.revokePremium(db, payment.userId, false);
@@ -311,6 +341,7 @@ export class FulfillmentService {
 
     const left = this.remaining(history, target);
     await this.reverse(db, provider, payment, event, target, "chargeback", left.amountMinor, left.credits);
+    await setGrantsActive(db, target.id, false);
     await db.payment.update({
       where: { id: payment.id },
       data: {
@@ -344,6 +375,7 @@ export class FulfillmentService {
       creditsDelta: -chargeback.creditsDelta,
       relatedId: chargeback.id,
     });
+    if (chargeback.relatedId) await setGrantsActive(db, chargeback.relatedId, true);
     if (payment.userId && chargeback.creditsDelta !== 0) {
       await this.wallet.creditTx(db, {
         userId: payment.userId,
@@ -373,8 +405,11 @@ export class FulfillmentService {
     target: PaymentTransaction,
     type: "refund" | "chargeback",
     amountMinor: number,
-    credits: number,
+    creditsLeft: number,
   ) {
+    // Токены этой покупки уже сгорели вместе с подпиской: второй раз их не списываем.
+    const burned = payment.userId ? await this.wallet.expiredSince(db, payment.userId, target.createdAt) : false;
+    const credits = burned ? 0 : creditsLeft;
     const tx = await this.recordTransaction(db, provider, payment, event, {
       type,
       amountMinor,
@@ -415,6 +450,35 @@ export class FulfillmentService {
     if (!sub?.providerCancelPending) return;
     await this.registry.get(sub.provider)?.cancelSubscription?.(sub);
     await this.prisma.siteSubscription.update({ where: { id: sub.id }, data: { providerCancelPending: false } });
+  }
+
+  private async queueCancellation(db: Db, userId: string, provider: string, externalSubscriptionId: string) {
+    await db.subscriptionCancellation.upsert({
+      where: { provider_externalSubscriptionId: { provider, externalSubscriptionId } },
+      create: { userId, provider, externalSubscriptionId },
+      update: {},
+    });
+  }
+
+  /**
+   * Отменяет автопродление заменённых тарифов. Ошибку пробрасываем: очередь событий
+   * повторит вызов, а ежечасная сверка подстрахует.
+   */
+  async flushReplacedSubscriptions(userId?: string): Promise<void> {
+    const rows = await this.prisma.subscriptionCancellation.findMany({
+      where: { doneAt: null, ...(userId ? { userId } : {}) },
+      take: 100,
+    });
+    let failure: unknown;
+    for (const row of rows) {
+      try {
+        await this.registry.get(row.provider)?.cancelSubscription?.(row);
+        await this.prisma.subscriptionCancellation.update({ where: { id: row.id }, data: { doneAt: new Date() } });
+      } catch (err) {
+        failure = err;
+      }
+    }
+    if (failure) throw failure;
   }
 
   // ─── Журнал транзакций ──────────────────────────────────────────────────────

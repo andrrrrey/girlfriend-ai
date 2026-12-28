@@ -174,4 +174,38 @@ describe("WalletService", () => {
       expect(await wallet.release("missing", "x")).toBe(false);
     });
   });
+
+  describe("expireTx", () => {
+    const walletRow = (row: unknown) => {
+      const base = prisma.$queryRaw.getMockImplementation();
+      prisma.$queryRaw.mockImplementation(async (...args: unknown[]) =>
+        sqlOf(args).includes('FROM "wallets"') ? (row ? [row] : []) : base(...args),
+      );
+    };
+
+    it("сжигает свободный остаток, не трогая резерв идущих операций", async () => {
+      walletRow({ id: "w-1", balance: 100, reserved: 30 });
+      walletAfter = { balance: 30, reserved: 30 };
+      expect(await wallet.expireTx(prisma, "u", "expire:1")).toBe(70);
+      expect(prisma.ledgerEntry.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ type: "expire", balanceDelta: -70, balanceAfter: 30, reservedAfter: 30 }),
+      });
+    });
+
+    it.each([
+      ["нулевой остаток", { id: "w-1", balance: 0, reserved: 0 }],
+      ["долг", { id: "w-1", balance: -5, reserved: 0 }],
+      ["кошелька нет", null],
+    ])("%s: ничего не меняет", async (_name, row) => {
+      walletRow(row);
+      expect(await wallet.expireTx(prisma, "u", "expire:1")).toBe(0);
+      expect(prisma.ledgerEntry.create).not.toHaveBeenCalled();
+    });
+
+    it("повтор с тем же ключом не сжигает второй раз", async () => {
+      prisma.ledgerEntry.findUnique.mockResolvedValue({ id: "l-1" });
+      walletRow({ id: "w-1", balance: 100, reserved: 0 });
+      expect(await wallet.expireTx(prisma, "u", "expire:1")).toBe(0);
+    });
+  });
 });

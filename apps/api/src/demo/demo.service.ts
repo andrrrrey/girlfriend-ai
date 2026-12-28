@@ -4,9 +4,11 @@ import { PrismaService } from "../prisma.service";
 export const FREE_LIMITS = {
   characters: 1,
   chatSessions: 3,
-  messagesPerChat: 20,
-  imageGenerations: 2,
-  videoGenerations: 1,
+  /** Всего на аккаунт, а не на диалог. */
+  messages: 20,
+  imageGenerations: 3,
+  /** Видео — только по подписке. */
+  videoGenerations: 0,
 } as const;
 
 export type LimitType = keyof typeof FREE_LIMITS;
@@ -80,21 +82,22 @@ export class DemoService {
     }
   }
 
-  async checkMessageLimit(chatSessionId: string, userId: string, subscription: string): Promise<void> {
+  async checkMessageLimit(userId: string, subscription: string): Promise<void> {
     if (!this.isFree(subscription)) return;
 
     const used = await this.prisma.message.count({
-      where: { chatSessionId, role: "user", deletedAt: null },
+      // С удалёнными: сброс или удаление чата не возвращает бесплатные сообщения.
+      where: { role: "user", chatSession: { userId } },
     });
 
-    if (used >= FREE_LIMITS.messagesPerChat) {
+    if (used >= FREE_LIMITS.messages) {
       throw new HttpException(
         {
           error: "FREE_LIMIT_REACHED",
-          limitType: "messagesPerChat",
-          limit: FREE_LIMITS.messagesPerChat,
+          limitType: "messages",
+          limit: FREE_LIMITS.messages,
           used,
-          message: `Достигнут лимит ${FREE_LIMITS.messagesPerChat} сообщений в этом чате. Оформите подписку для безлимитного общения.`,
+          message: `Использованы все бесплатные сообщения (${FREE_LIMITS.messages}). Оформите подписку для безлимитного общения.`,
         },
         HttpStatus.TOO_MANY_REQUESTS,
       );
@@ -132,7 +135,7 @@ export class DemoService {
         limitType: "videoGenerations",
         limit: FREE_LIMITS.videoGenerations,
         used,
-        message: `Достигнут лимит: ${FREE_LIMITS.videoGenerations} генерация видео. Оформите подписку для безлимитного доступа.`,
+        message: "Генерация видео доступна только по подписке.",
       });
     }
   }

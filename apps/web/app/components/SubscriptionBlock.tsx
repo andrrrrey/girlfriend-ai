@@ -13,7 +13,16 @@ import {
   type PaymentProviderId,
   type PaymentSummary,
 } from "../../lib/api";
-import { CheckoutModal, CreditPackGrid, PaymentsStyles, TOKEN_RULES_TEXT, formatMoney, paymentErrorKey } from "./CreditPacks";
+import {
+  CheckoutModal,
+  CreditPackGrid,
+  PaymentsStyles,
+  TOKEN_RULES_TEXT,
+  formatMoney,
+  isYearly,
+  paymentErrorKey,
+  planTitle,
+} from "./CreditPacks";
 
 /* ═══════════════════════════════════════
    Shared subscription block — used both in the profile Subscription tab
@@ -35,8 +44,8 @@ const FEATURES: { icon: IconName; labelKey: TKey; free: string | boolean; premiu
   { icon: "heart",  labelKey: "profile.featCharacters",  free: "1",   premium: "∞" },
   { icon: "chat",   labelKey: "profile.featChats",       free: "3",   premium: "∞" },
   { icon: "chat",   labelKey: "profile.featMessages",    free: "20",  premium: "∞" },
-  { icon: "image",  labelKey: "profile.featImages",      free: "2",   premium: "∞" },
-  { icon: "video",  labelKey: "profile.featVideos",      free: "1",   premium: "∞" },
+  { icon: "image",  labelKey: "profile.featImages",      free: "3",   premium: "∞" },
+  { icon: "video",  labelKey: "profile.featVideos",      free: false, premium: true },
   { icon: "camera", labelKey: "profile.featFormats",     free: false, premium: true },
   { icon: "image",  labelKey: "profile.featBatch",       free: false, premium: true },
   { icon: "video",  labelKey: "profile.featImg2Vid",     free: false, premium: true },
@@ -49,16 +58,6 @@ function PlanCell({ value }: { value: string | boolean }) {
     <div className="pp-cmp-cell">
       {value === true ? <IcoCheckCircle /> : value === false ? <IcoXCircle /> : <span className="pp-cmp-val">{value}</span>}
     </div>
-  );
-}
-
-function IcoDiamond() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-      <path d="M6 3h12l4 6-10 13L2 9z" fill="none" stroke="#F95BAD" strokeWidth="1.5" strokeLinejoin="round"/>
-      <path d="M2 9h20" stroke="#F95BAD" strokeWidth="1.5"/>
-      <path d="M12 3 8 9m4-6 4 6" stroke="#FF99CE" strokeWidth="1" opacity="0.7"/>
-    </svg>
   );
 }
 
@@ -79,6 +78,21 @@ function IcoXCircle() {
     </svg>
   );
 }
+
+/** Карточки тарифов. */
+const PLAN_CSS = `
+.plan-toggle { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #313131; border-radius: 6px; background: #161616; margin-bottom: 12px; }
+.plan-toggle button { min-height: 36px; padding: 0 16px; border: none; border-radius: 4px; background: transparent; color: #d0d0d0;
+  font-size: 13px; font-weight: 600; font-family: var(--font-main); cursor: pointer; }
+.plan-toggle button[aria-pressed="true"] { background: #f95bad; color: #fff; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.plan-card { display: flex; flex-direction: column; gap: 10px; padding: 20px 16px; border: 1px solid #313131; border-radius: 4px; background: #161616; }
+.plan-card.featured { border-color: rgba(255,153,206,0.6); }
+.plan-name { font-size: 20px; font-weight: 700; }
+.plan-price { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.plan-price span { font-size: 13px; font-weight: 500; color: #969696; }
+.plan-tokens { font-size: 13px; color: #d0d0d0; flex: 1; line-height: 1.5; }
+`;
 
 /**
  * Standalone CSS for the subscription block. The profile page already defines
@@ -173,6 +187,7 @@ export default function SubscriptionBlock() {
   const [catalog, setCatalog] = useState<{ products: BillingProduct[]; providers: PaymentProviderId[] } | null>(null);
   const [own, setOwn] = useState<OwnSubscription | null>(null);
   const [history, setHistory] = useState<PaymentSummary[]>([]);
+  const [yearly, setYearly] = useState(false);
   const [selected, setSelected] = useState<BillingProduct | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pageError, setPageError] = useState<TKey | null>(null);
@@ -243,6 +258,11 @@ export default function SubscriptionBlock() {
     if (subscription && user?.subscription === "free") void refreshProfile();
   }, [subscription, user?.subscription, refreshProfile]);
   const blocked = own?.paymentsBlocked ?? false;
+  // Переключатель «месяц / год» нужен, только когда есть и те, и другие тарифы.
+  const hasBoth = premiumProducts.some(isYearly) && premiumProducts.some((p) => !isYearly(p));
+  const visiblePlans = hasBoth ? premiumProducts.filter((p) => isYearly(p) === yearly) : premiumProducts;
+  const periodText = (product: BillingProduct) =>
+    isYearly(product) ? t("plan.perYear") : product.periodDays === 30 ? t("plan.perMonth") : t("pay.perDays", { days: product.periodDays ?? 0 });
   const buyDisabled = !purchasable || blocked;
   const buyLabel = user ? t("pay.buy") : t("pay.loginRequired");
 
@@ -280,29 +300,42 @@ export default function SubscriptionBlock() {
         <a href="/legal/withdraw">Withdraw from contract</a> (this is separate from cancelling a renewal).
       </div>
 
-      <div className="pp-sub">
-        <div className="pp-sub-card">
-          <div className="pp-sub-icon"><IcoDiamond /></div>
-          <div className="pp-sub-title">{t("profile.proPlan")}</div>
-          <div className="pp-sub-spacer" />
-          <div className="pay-plan">
-            {premiumProducts.map((product) => (
-              <React.Fragment key={product.id}>
-                <div className="pp-sub-price">
-                  <span className="pp-sub-amount">{formatMoney(product.priceMinor, product.currency, lang)}</span>
-                  <span className="pp-sub-period">{t("pay.perDays", { days: product.periodDays ?? 0 })}</span>
-                </div>
-                {product.credits > 0 && <div className="pay-muted">{t("pay.bonusCredits", { credits: product.credits })}</div>}
-                {!subscription?.autoRenew && (
-                  <button className="pay-btn" disabled={buyDisabled} onClick={() => open(product)}>
-                    {buyLabel}
-                  </button>
-                )}
-              </React.Fragment>
-            ))}
+      {/* Стили карточек — здесь: профиль не подключает SUBSCRIPTION_CSS */}
+      <style dangerouslySetInnerHTML={{ __html: PLAN_CSS }} />
+      <section>
+        {hasBoth && (
+          <div className="plan-toggle">
+            <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>{t("plan.monthly")}</button>
+            <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>{t("plan.yearly")}</button>
           </div>
+        )}
+        <div className="plan-grid">
+          {visiblePlans.map((product) => {
+            // С автопродлением тот же тариф продлится сам, а на другой можно перейти.
+            const current = Boolean(subscription?.autoRenew && subscription.productId === product.id);
+            const credits = product.credits.toLocaleString(lang);
+            return (
+              <div className={`plan-card${product.isDefault ? " featured" : ""}`} key={product.id}>
+                <div className="plan-name">{planTitle(product, t)}</div>
+                <div className="plan-price">
+                  {formatMoney(product.priceMinor, product.currency, lang)} <span>{periodText(product)}</span>
+                </div>
+                <div className="plan-tokens">
+                  {product.credits > 0 &&
+                    ((product.creditGrants ?? 1) > 1 || product.periodDays === 30
+                      ? t("plan.tokensMonthly", { credits })
+                      : t("pay.bonusCredits", { credits }))}
+                </div>
+                <button className="pay-btn" disabled={buyDisabled || current} onClick={() => open(product)}>
+                  {current ? t("plan.current") : subscription?.autoRenew ? t("plan.switch") : buyLabel}
+                </button>
+              </div>
+            );
+          })}
         </div>
+      </section>
 
+      <div className="pp-sub">
         <div className="pp-sub-right">
           <div className="pp-feat-table">
             <div />
@@ -356,7 +389,10 @@ export default function SubscriptionBlock() {
       )}
 
       {selected && catalog && (
-        <CheckoutModal product={selected} providers={catalog.providers} onClose={() => setSelected(null)} />
+        <CheckoutModal product={selected}
+          providers={catalog.providers}
+          replacesRenewal={Boolean(subscription?.autoRenew)}
+          onClose={() => setSelected(null)} />
       )}
     </div>
   );

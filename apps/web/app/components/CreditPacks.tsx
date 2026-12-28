@@ -38,6 +38,24 @@ export function paymentErrorKey(err: unknown): TKey {
   return "pay.errorGeneric";
 }
 
+type Translate = (key: TKey, vars?: Record<string, string | number>) => string;
+
+/** Тариф из готового набора: «pro_year» → план «pro». */
+export function planOf(product: BillingProduct): "basic" | "pro" | "ultra" | null {
+  const plan = product.code?.match(/^(basic|pro|ultra)_(?:month|year)$/)?.[1];
+  return (plan as "basic" | "pro" | "ultra" | undefined) ?? null;
+}
+
+/** Название тарифа на языке интерфейса; у созданных вручную — как в админке. */
+export function planTitle(product: BillingProduct, t: Translate): string {
+  const plan = planOf(product);
+  return plan ? t(`plan.${plan}`) : product.title;
+}
+
+export function isYearly(product: BillingProduct): boolean {
+  return (product.periodDays ?? 0) >= 360;
+}
+
 export function formatMoney(minor: number, currency: string, lang: string): string {
   return new Intl.NumberFormat(lang, { style: "currency", currency }).format(minor / 100);
 }
@@ -119,10 +137,13 @@ function addDays(days: number): Date {
 export function CheckoutModal({
   product,
   providers,
+  replacesRenewal = false,
   onClose,
 }: {
   product: BillingProduct;
   providers: PaymentProviderId[];
+  /** Сейчас автопродлевается другой тариф: оплата отключит его продление. */
+  replacesRenewal?: boolean;
   onClose: () => void;
 }) {
   const { t, lang } = useT();
@@ -138,6 +159,9 @@ export function CheckoutModal({
   const recurring = isPremium && method === "upgate";
   const price = formatMoney(product.priceMinor, product.currency, lang);
   const days = product.periodDays ?? 0;
+  const grants = product.creditGrants ?? 1;
+  const tokens = product.credits.toLocaleString(lang);
+  const tokensText = grants > 1 ? `${tokens} tokens every 30 days, ${grants} times` : `${tokens} tokens`;
   const renewalDate = days > 0 ? addDays(days) : null;
   const ready = !!method && termsAccepted && earlyPerformance && (!recurring || recurringAuthorized);
 
@@ -170,8 +194,8 @@ export function CheckoutModal({
         <ul className="pay-order">
           <li>
             <b>Product:</b>{" "}
-            {isPremium ? product.title : `${product.credits.toLocaleString(lang)} tokens (add-on pack)`}
-            {isPremium && product.credits > 0 ? ` — includes ${product.credits.toLocaleString(lang)} tokens` : ""}
+            {isPremium ? `${planTitle(product, t)}${planOf(product) ? (isYearly(product) ? ", annual" : ", monthly") : ""}` : `${product.credits.toLocaleString(lang)} tokens (add-on pack)`}
+            {isPremium && product.credits > 0 ? ` — includes ${tokensText}` : ""}
           </li>
           <li>
             <b>Tokens:</b> {TOKEN_RULES_TEXT} Failed image or video generations are not charged.
@@ -191,6 +215,12 @@ export function CheckoutModal({
               {recurring && renewalDate
                 ? `Then ${price} every ${days} days, starting ${renewalDate.toLocaleString(lang, { timeZoneName: "short" })}, until cancelled.`
                 : "Paid once. No automatic renewal."}
+            </li>
+          )}
+          {isPremium && replacesRenewal && (
+            <li>
+              <b>Plan change:</b> Your current plan stops renewing once this payment is confirmed. Its remaining paid
+              days are added to the new period and its tokens stay on your balance.
             </li>
           )}
           {isPremium && (

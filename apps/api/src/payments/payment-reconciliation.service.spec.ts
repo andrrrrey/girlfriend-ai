@@ -63,8 +63,11 @@ function setup() {
   };
   const events: any = { enqueue: jest.fn() };
   const scheduler: any = { scheduleInterval: jest.fn(), scheduleDaily: jest.fn() };
-  const service = new PaymentReconciliationService(prisma, scheduler, registry, events);
-  return { payments, subs, users, provider, registry, events, scheduler, service };
+  const fulfillment: any = { flushReplacedSubscriptions: jest.fn(async () => undefined) };
+  const wallet: any = { expireTx: jest.fn(async () => 0) };
+  prisma.creditGrantSchedule = { updateMany: jest.fn(async () => ({ count: 0 })) };
+  const service = new PaymentReconciliationService(prisma, scheduler, registry, events, fulfillment, wallet);
+  return { wallet, prisma, payments, subs, users, provider, registry, events, scheduler, service };
 }
 
 const payment = (extra: Record<string, unknown> = {}) => ({
@@ -199,17 +202,25 @@ describe("PaymentReconciliationService", () => {
 
   describe("expireSubscriptions", () => {
     it("снимает истёкший Premium без автопродления", async () => {
-      const { service, subs, users } = setup();
-      subs.push(subscription({ autoRenew: false }));
+      const { service, subs, users, wallet, prisma } = setup();
+      const row = subscription({ autoRenew: false });
+      subs.push(row);
       await expect(service.expireSubscriptions()).resolves.toBe(1);
       expect(subs[0].status).toBe("expired");
       expect(users[0].subscription).toBe("free");
+      // Остаток сгорает один раз за период, будущие порции отменяются.
+      expect(wallet.expireTx).toHaveBeenCalledTimes(1);
+      expect(wallet.expireTx).toHaveBeenCalledWith(expect.anything(), "user-1", `expire:sub-1:${row.expiresAt.toISOString()}`);
+      expect(prisma.creditGrantSchedule.updateMany).toHaveBeenCalledTimes(1);
+      await expect(service.expireSubscriptions()).resolves.toBe(0);
+      expect(wallet.expireTx).toHaveBeenCalledTimes(1);
     });
 
     it("автопродление получает три дня на повторы списания", async () => {
-      const { service, subs, users } = setup();
+      const { service, subs, users, wallet } = setup();
       subs.push(subscription({ expiresAt: ago(2 * DAY) }));
       await expect(service.expireSubscriptions()).resolves.toBe(0);
+      expect(wallet.expireTx).not.toHaveBeenCalled();
       expect(users[0].subscription).toBe("paid");
     });
 
@@ -228,7 +239,7 @@ describe("PaymentReconciliationService", () => {
     });
 
     it("продление между выборкой и транзакцией не снимает Premium", async () => {
-      const { service, subs, users } = setup();
+      const { service, subs, users, wallet } = setup();
       const row = subscription({ autoRenew: false });
       subs.push(row);
       const prismaFindMany = (service as any).prisma.siteSubscription.findMany;
@@ -239,6 +250,7 @@ describe("PaymentReconciliationService", () => {
       };
       await expect(service.expireSubscriptions()).resolves.toBe(0);
       expect(row.status).toBe("active");
+      expect(wallet.expireTx).not.toHaveBeenCalled();
       expect(users[0].subscription).toBe("paid");
     });
   });

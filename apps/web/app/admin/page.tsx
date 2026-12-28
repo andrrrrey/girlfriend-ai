@@ -198,7 +198,8 @@ const ALL_IMAGE_MODELS = [
 ];
 
 const ALL_VIDEO_MODELS = [
-  { id: "atlascloud/van-2.6/text-to-video", name: "Van 2.6 (NSFW)", description: "Text-to-video, uncensored" },
+  { id: "atlascloud/van-2.6/text-to-video", name: "Van 2.6 (NSFW)", description: "Быстрое видео" },
+  { id: "alibaba/wan-2.7/text-to-video", name: "Wan 2.7 (1080p)", description: "Качественное видео" },
 ];
 
 // Flat list for backward compat

@@ -263,12 +263,14 @@ export default function AdminFinancePage() {
     }
   };
 
-  const applyProductCredits = async (productId: string, credits: number) => {
+  const applyProductCredits = async (productId: string, totalCredits: number) => {
     setBusy(true);
     try {
       const products = await adminPayments.getProducts();
       const p = products.find((x) => x.id === productId);
       if (!p) throw new Error("Продукт не найден");
+      // В расчёте — токены за весь срок, в продукте — одна порция.
+      const credits = Math.floor(totalCredits / (p.creditGrants ?? 1));
       if (!confirm(`Тариф «${p.title}»: ${p.credits} → ${credits} кредитов. Новые покупки получат новое количество. Продолжить?`)) return;
       await adminPayments.updateProduct(productId, {
         kind: p.kind,

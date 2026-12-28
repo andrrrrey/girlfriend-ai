@@ -62,7 +62,13 @@ export interface GenerationSpec {
   /** Термины negative prompt, выбранные пользователем. */
   negativeTerms?: string[];
   /** Только для видео: режим и исходные медиа. */
-  video?: { mode?: "scratch" | "img2vid" | "continue"; initImageKey?: string; initVideoKey?: string };
+  video?: {
+    mode?: "scratch" | "img2vid" | "continue";
+    initImageKey?: string;
+    initVideoKey?: string;
+    /** Быстрое (по умолчанию) или качественное видео — разные модели и цена. */
+    quality?: "fast" | "quality";
+  };
 }
 
 const MAX_LIST = 30;
@@ -199,6 +205,7 @@ export function parseGenerationSpec(raw: unknown): GenerationSpec {
           mode: oneOf(video.mode, "video.mode", ["scratch", "img2vid", "continue"] as const),
           initImageKey: str(video.initImageKey, "video.initImageKey", 500),
           initVideoKey: str(video.initVideoKey, "video.initVideoKey", 500),
+          quality: oneOf(video.quality, "video.quality", ["fast", "quality"] as const),
         })
       : undefined,
   });

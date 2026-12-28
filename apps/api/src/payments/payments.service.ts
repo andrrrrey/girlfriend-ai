@@ -60,7 +60,7 @@ export class PaymentsService {
       this.prisma.billingProduct.findMany({
         where: { active: true },
         orderBy: { sortOrder: "asc" },
-        select: { id: true, kind: true, title: true, priceMinor: true, currency: true, credits: true, periodDays: true, isDefault: true },
+        select: { id: true, kind: true, title: true, code: true, priceMinor: true, currency: true, credits: true, creditGrants: true, periodDays: true, isDefault: true },
       }),
       this.registry.enabledIds(),
     ]);
@@ -88,9 +88,10 @@ export class PaymentsService {
     }
 
     if (product.kind === "premium") {
-      // Иначе вторая покупка оставит активным автосписание первой.
+      // Тот же тариф и так продлится сам. Другой тариф купить можно: после оплаты
+      // FulfillmentService отменит прежнее автопродление.
       const sub = await this.prisma.siteSubscription.findUnique({ where: { userId } });
-      if (sub?.status === "active" && sub.autoRenew && sub.expiresAt > new Date()) {
+      if (sub?.status === "active" && sub.autoRenew && sub.expiresAt > new Date() && sub.productId === product.id) {
         throw new ConflictException({ error: "SUBSCRIPTION_ACTIVE", message: "Auto-renewing subscription is active" });
       }
     }
@@ -119,6 +120,7 @@ export class PaymentsService {
         amountMinor: product.priceMinor,
         currency: product.currency,
         credits: product.credits,
+        creditGrants: product.creditGrants,
         periodDays: product.periodDays,
         termsAcceptedAt: new Date(),
         earlyPerformanceRequestedAt: new Date(),
@@ -173,8 +175,8 @@ export class PaymentsService {
     ]);
     const blocked = Boolean(user?.paymentsBlockedAt);
     if (!subscription) return { subscription: null, paymentsBlocked: blocked };
-    const { status, expiresAt, autoRenew, provider } = subscription;
-    return { subscription: { status, expiresAt, autoRenew, provider }, paymentsBlocked: blocked };
+    const { status, expiresAt, autoRenew, provider, productId } = subscription;
+    return { subscription: { status, expiresAt, autoRenew, provider, productId }, paymentsBlocked: blocked };
   }
 
   /** Отключает автопродление у провайдера. Оплаченный срок сохраняется. */

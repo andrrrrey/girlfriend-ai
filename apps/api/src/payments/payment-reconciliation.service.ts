@@ -17,7 +17,9 @@ import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import type { Payment, SiteSubscription } from "@prisma/client";
 import { PrismaService } from "../prisma.service";
 import { SchedulerService } from "../common/scheduler.service";
+import { WalletService } from "../billing/wallet.service";
 import { PaymentEventsService } from "./payment-events.service";
+import { FulfillmentService } from "./fulfillment.service";
 import { PaymentRegistryService } from "./payment-registry.service";
 import type { NormalizedEvent, PaymentProvider, PaymentProviderId } from "./payment-provider";
 
@@ -50,6 +52,8 @@ export class PaymentReconciliationService implements OnModuleInit {
     private readonly scheduler: SchedulerService,
     private readonly registry: PaymentRegistryService,
     private readonly events: PaymentEventsService,
+    private readonly fulfillment: FulfillmentService,
+    private readonly wallet: WalletService,
   ) {}
 
   onModuleInit(): void {
@@ -64,6 +68,10 @@ export class PaymentReconciliationService implements OnModuleInit {
     await this.syncDueSubscriptions();
     await this.expireCheckouts();
     await this.expireSubscriptions();
+    // Автопродление заменённых тарифов, которое не удалось отменить сразу.
+    await this.fulfillment
+      .flushReplacedSubscriptions()
+      .catch((err) => this.logger.warn(`cancel replaced subscriptions failed: ${err?.message}`));
   }
 
   /** Сверяет незавершённые платежи. */
@@ -152,7 +160,8 @@ export class PaymentReconciliationService implements OnModuleInit {
   }
 
   /**
-   * Снимает истёкший Premium. Запись подписки есть только у купленного Premium,
+   * Снимает истёкший Premium и сжигает неиспользованные токены, включая докупленные
+   * пакеты (Billing policy, п. 5). Запись подписки есть только у купленного Premium,
    * поэтому выданный админом вручную не затрагивается.
    */
   async expireSubscriptions(): Promise<number> {
@@ -175,7 +184,14 @@ export class PaymentReconciliationService implements OnModuleInit {
           where: { id: subscription.id, status: "active", expiresAt: subscription.expiresAt },
           data: { status: "expired" },
         });
-        if (count > 0) await db.user.update({ where: { id: subscription.userId }, data: { subscription: "free" } });
+        if (count === 0) return 0;
+        const { userId, expiresAt } = subscription;
+        await db.user.update({ where: { id: userId }, data: { subscription: "free" } });
+        await db.creditGrantSchedule.updateMany({
+          where: { status: "active", payment: { userId } },
+          data: { status: "canceled" },
+        });
+        await this.wallet.expireTx(db, userId, `expire:${subscription.id}:${expiresAt.toISOString()}`);
         return count;
       });
     }

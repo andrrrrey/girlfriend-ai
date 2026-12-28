@@ -8,7 +8,7 @@ import type { TKey } from "../../lib/i18n";
 export type PremiumLimitType =
   | "characters"
   | "chatSessions"
-  | "messagesPerChat"
+  | "messages"
   | "imageGenerations"
   | "videoGenerations"
   /** Недостаточно кредитов (402 INSUFFICIENT_CREDITS): used = доступно, limit = нужно. */
@@ -40,7 +40,7 @@ export function premiumPopupFromError(
 const LIMIT_KEYS: Record<PremiumLimitType, { title: TKey; description: TKey }> = {
   characters: { title: "premium.charactersTitle", description: "premium.charactersDesc" },
   chatSessions: { title: "premium.chatSessionsTitle", description: "premium.chatSessionsDesc" },
-  messagesPerChat: { title: "premium.messagesTitle", description: "premium.messagesDesc" },
+  messages: { title: "premium.messagesTitle", description: "premium.messagesDesc" },
   imageGenerations: { title: "premium.imageTitle", description: "premium.imageDesc" },
   videoGenerations: { title: "premium.videoTitle", description: "premium.videoDesc" },
   credits: { title: "premium.creditsTitle", description: "premium.creditsDesc" },
@@ -81,11 +81,13 @@ export default function PremiumPopup({ limitType, limit, used, onClose }: Props)
         <h2 style={s.title}>{t(msg.title)}</h2>
         <p style={s.subtitle}>{t(msg.description)}</p>
 
-        <div style={s.counter}>
-          <span style={s.counterUsed}>{used}</span>
-          <span style={s.counterSep}>/</span>
-          <span style={s.counterLimit}>{limit}</span>
-        </div>
+        {limit > 0 && (
+          <div style={s.counter}>
+            <span style={s.counterUsed}>{used}</span>
+            <span style={s.counterSep}>/</span>
+            <span style={s.counterLimit}>{limit}</span>
+          </div>
+        )}
 
         <div style={s.buttons}>
           <button style={s.primaryBtn} onClick={() => { onClose(); router.push(limitType === "credits" ? "/tokens" : "/subscription"); }}>

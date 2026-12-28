@@ -37,6 +37,7 @@ const EMPTY_PRODUCT: AdminProductInput = {
   priceMinor: 100,
   currency: "USD",
   credits: 100,
+  creditGrants: 1,
   periodDays: null,
   active: false,
   sortOrder: 0,
@@ -207,11 +208,14 @@ function ProductForm({
             {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
           </select>
         ))}
-        {field(form.kind === "premium" ? "Кредиты за каждый период" : "Кредиты", (
+        {field(form.kind === "premium" ? "Кредиты (в одной порции)" : "Кредиты", (
           <input style={adminStyles.input} type="number" min={0} value={form.credits} onChange={(e) => set({ credits: parseInt(e.target.value, 10) || 0 })} />
         ))}
         {form.kind === "premium" && field("Период, дней", (
           <input style={adminStyles.input} type="number" min={1} value={form.periodDays ?? ""} onChange={(e) => set({ periodDays: parseInt(e.target.value, 10) || null })} />
+        ))}
+        {form.kind === "premium" && field("Порций за период (раз в 30 дней)", (
+          <input style={adminStyles.input} type="number" min={1} max={120} value={form.creditGrants ?? 1} onChange={(e) => set({ creditGrants: Math.max(1, parseInt(e.target.value, 10) || 1) })} />
         ))}
         {field("Порядок", <input style={adminStyles.input} type="number" value={form.sortOrder} onChange={(e) => set({ sortOrder: parseInt(e.target.value, 10) || 0 })} />)}
       </div>
@@ -270,6 +274,8 @@ export default function AdminPaymentsPage() {
   }, [filters]);
 
   const isAdmin = user?.role === "admin";
+  const [presetBusy, setPresetBusy] = useState(false);
+  const [disableOthers, setDisableOthers] = useState(false);
 
   useEffect(() => {
     if (loading || !isAdmin) return;
@@ -299,9 +305,9 @@ export default function AdminPaymentsPage() {
 
   /** Отметка «по умолчанию» прямо из таблицы: сервер снимет её с прежнего продукта того же типа. */
   const setDefaultProduct = async (product: AdminProduct) => {
-    const { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder } = product;
+    const { kind, title, priceMinor, currency, credits, creditGrants, periodDays, active, sortOrder } = product;
     try {
-      await adminPayments.updateProduct(product.id, { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder, isDefault: true });
+      await adminPayments.updateProduct(product.id, { kind, title, priceMinor, currency, credits, creditGrants, periodDays, active, sortOrder, isDefault: true });
       setProducts(await adminPayments.getProducts());
       flash(`«${title}» выбран по умолчанию`);
     } catch (err: any) {
@@ -315,8 +321,8 @@ export default function AdminPaymentsPage() {
       return;
     }
     // Только поля формы: в редактируемой записи есть id и даты, а API отклоняет лишние поля.
-    const { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder, isDefault } = data;
-    const body = { kind, title, priceMinor, currency, credits, periodDays, active, sortOrder, isDefault };
+    const { kind, title, priceMinor, currency, credits, creditGrants, periodDays, active, sortOrder, isDefault } = data;
+    const body = { kind, title, priceMinor, currency, credits, creditGrants, periodDays, active, sortOrder, isDefault };
     try {
       if (editing === "new") await adminPayments.createProduct(body);
       else if (editing) await adminPayments.updateProduct(editing.id, body);
@@ -337,6 +343,29 @@ export default function AdminPaymentsPage() {
       flash(done);
     } catch (err: any) {
       setError(err.message);
+    }
+  };
+
+  const applyPreset = async () => {
+    const others = disableOthers ? "Остальные продукты каталога будут сняты с продажи." : "Остальные продукты каталога останутся как есть.";
+    if (!window.confirm(
+      "Создать 6 подписок (Обычный, Про, Ультра — месяц и год) и 4 пакета токенов? Они сразу появятся в продаже.\n\n" +
+      "Также будут установлены цены действий и стартовый бонус 12 токенов. Прежние цены останутся в истории версий.\n\n" +
+      `Если набор уже создан, его продукты вернутся к исходным значениям. ${others}`,
+    )) return;
+    setPresetBusy(true);
+    setError("");
+    try {
+      const done = await adminPayments.applyTariffPreset(disableOthers);
+      setProducts(await adminPayments.getProducts());
+      flash(
+        `Готово: создано ${done.created}, обновлено ${done.updated}, снято с продажи ${done.disabled}. Цены — версия ${done.priceVersion}.` +
+          (done.enforced ? "" : " Осталось включить блокировку при нехватке кредитов в разделе «Биллинг»."),
+      );
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setPresetBusy(false);
     }
   };
 
@@ -460,7 +489,7 @@ export default function AdminPaymentsPage() {
                     <td style={cell}>{product.title}</td>
                     <td style={cell}>{product.kind === "premium" ? "Premium" : "Кредиты"}</td>
                     <td style={cell}>{money(product.priceMinor, product.currency)}</td>
-                    <td style={cell}>{product.credits}</td>
+                    <td style={cell}>{product.credits}{(product.creditGrants ?? 1) > 1 ? ` × ${product.creditGrants}` : ""}</td>
                     <td style={cell}>{product.periodDays ?? "—"}</td>
                     <td style={cell}>{product.active ? "да" : "нет"}</td>
                     <td style={cell}>
@@ -496,6 +525,13 @@ export default function AdminPaymentsPage() {
           ) : (
             <div style={adminStyles.btnRow}>
               <button style={adminStyles.button} onClick={() => setEditing("new")}>Добавить продукт</button>
+              <button style={adminStyles.btnSecondary} disabled={presetBusy} onClick={applyPreset}>
+                {presetBusy ? "Создаём..." : "Создать тарифы и пакеты"}
+              </button>
+              <label style={{ color: "#ddd", fontSize: 12, display: "flex", gap: 6, alignItems: "center" }}>
+                <input type="checkbox" checked={disableOthers} onChange={(e) => setDisableOthers(e.target.checked)} />
+                снять с продажи остальные продукты
+              </label>
             </div>
           )}
         </div>

@@ -15,6 +15,8 @@ import { PaymentsAdminController } from "./payments-admin.controller";
 import { PaymentsAdminService } from "./payments-admin.service";
 import { PaymentsController } from "./payments.controller";
 import { PaymentsService } from "./payments.service";
+import { CreditGrantsService } from "./credit-grants";
+import { TariffPresetService } from "./tariff-preset.service";
 import { ProviderConfigService } from "./provider-config.service";
 import { CoinGateProvider } from "./providers/coingate.provider";
 import { NowPaymentsProvider } from "./providers/nowpayments.provider";
@@ -40,10 +42,12 @@ import { UpGateProvider } from "./providers/upgate.provider";
     ProviderConfigService,
     PaymentRegistryService,
     FulfillmentService,
+    CreditGrantsService,
     PaymentEventsService,
     PaymentReconciliationService,
     PaymentsService,
     PaymentsAdminService,
+    TariffPresetService,
   ],
   exports: [PaymentsService, ProviderConfigService, PaymentRegistryService],
 })

@@ -10,7 +10,7 @@
 
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma.service";
-import { IMAGE_MODELS } from "../models";
+import { IMAGE_MODELS, VIDEO_QUALITY_MODEL } from "../models";
 import type { GenerationService } from "../generation.service";
 import { OptionCatalogService } from "./option-catalog.service";
 import { CharacterIdentityService } from "./character-identity.service";
@@ -152,7 +152,12 @@ export class GenerationSpecService {
       characterId,
       negativePrompt: spec.negativeTerms?.length ? spec.negativeTerms.join(", ") : undefined,
       // В режимах из медиа модель определяется на бэкенде по режиму.
-      model: mode === "scratch" ? spec.model : undefined,
+      model:
+        spec.video?.quality === "quality" && mode !== "continue"
+          ? VIDEO_QUALITY_MODEL[mode]
+          : mode === "scratch"
+            ? spec.model
+            : undefined,
       aspectRatio: spec.aspectRatio,
       mode,
       initImageKey: mode === "img2vid" ? spec.video?.initImageKey : undefined,

@@ -859,7 +859,7 @@ model Wallet {
 model LedgerEntry {
   id            String   @id @default(uuid()) @db.Uuid
   walletId      String   @map("wallet_id") @db.Uuid
-  // bonus | topup | adjust | reserve | capture | release | refund
+  // bonus | topup | adjust | reserve | capture | release | refund | expire
   type          String
   balanceDelta  Int      @default(0) @map("balance_delta")
   reservedDelta Int      @default(0) @map("reserved_delta")
@@ -1204,10 +1204,15 @@ model BillingProduct {
   id         String   @id @default(uuid()) @db.Uuid
   // credits | premium
   kind       String
+  // Код продукта из набора тарифов (payments/tariff-preset.ts); у созданных вручную пусто
+  code       String?  @unique
   title      String
   priceMinor Int      @map("price_minor")
   currency   String   @default("USD")
+  // Кредитов в одной порции
   credits    Int      @default(0)
+  // Сколько порций за оплаченный срок: 12 у годового тарифа, по одной раз в 30 дней
+  creditGrants Int    @default(1) @map("credit_grants")
   // Срок Premium; у пакета кредитов пусто
   periodDays Int?     @map("period_days")
   // Новый продукт не продаётся, пока админ его не включит
@@ -1253,6 +1258,7 @@ model Payment {
   amountMinor       Int       @map("amount_minor")
   currency          String
   credits           Int       @default(0)
+  creditGrants      Int       @default(1) @map("credit_grants")
   periodDays        Int?      @map("period_days")
   // created | pending | paid | refunded | partially_refunded | charged_back | failed | expired | canceled
   status            String    @default("created")
@@ -1274,6 +1280,7 @@ model Payment {
   product      BillingProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
   transactions PaymentTransaction[]
   withdrawals  WithdrawalRequest[]
+  creditGrantSchedules CreditGrantSchedule[]
 
   @@unique([provider, externalId])
   @@index([userId, createdAt])
@@ -1302,6 +1309,39 @@ model PaymentTransaction {
   @@unique([provider, externalTransactionId])
   @@index([paymentId, createdAt])
   @@map("payment_transactions")
+}
+
+// Остаток порций кредитов по оплаченному сроку (payments/credit-grants.ts).
+model CreditGrantSchedule {
+  id            String   @id @default(uuid()) @db.Uuid
+  paymentId     String   @map("payment_id") @db.Uuid
+  // PaymentTransaction покупки или продления
+  transactionId String   @unique @map("transaction_id") @db.Uuid
+  credits       Int
+  remaining     Int
+  nextAt        DateTime @map("next_at")
+  // active | done | canceled
+  status        String   @default("active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAt])
+  @@map("credit_grant_schedules")
+}
+
+// Автопродление прежнего тарифа, которое нужно отменить у провайдера после смены тарифа.
+model SubscriptionCancellation {
+  id                     String    @id @default(uuid()) @db.Uuid
+  userId                 String    @map("user_id") @db.Uuid
+  provider               String
+  externalSubscriptionId String    @map("external_subscription_id")
+  doneAt                 DateTime? @map("done_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+
+  @@unique([provider, externalSubscriptionId])
+  @@index([doneAt])
+  @@map("subscription_cancellations")
 }
 
 // Входящие события провайдеров: журнал идемпотентности и очередь обработки.

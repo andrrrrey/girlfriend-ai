@@ -55,11 +55,13 @@ export class PricingService {
   /**
    * Сохраняет новую версию цен (действует сразу).
    *
-   * @param items     — цены (нормализуются: недостающие поля берутся по умолчанию)
+   * @param items     — цены (непереданные поля остаются как в действующей версии)
    * @param adminId   — кто изменил
    */
   async setPrices(items: unknown, adminId: string): Promise<ActivePrices> {
-    const normalized = normalizePrices(items);
+    // Непереданные поля сохраняют действующую цену, а не сбрасываются к стандартной.
+    const { items: current } = await this.getActive();
+    const normalized = normalizePrices({ ...current, ...(items && typeof items === "object" ? items : {}) });
     const last = await this.prisma.priceTable.findFirst({ orderBy: { version: "desc" }, select: { version: true } });
     const row = await this.prisma.priceTable.create({
       data: {

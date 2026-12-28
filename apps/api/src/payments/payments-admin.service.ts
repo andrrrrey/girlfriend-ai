@@ -154,7 +154,7 @@ export class PaymentsAdminService {
   }
 
   createProduct(dto: ProductDto) {
-    const data = { ...this.productData(dto), isDefault: dto.isDefault ?? false };
+    const data = { ...this.productData(dto), creditGrants: dto.creditGrants ?? 1, isDefault: dto.isDefault ?? false };
     if (!data.isDefault) return this.prisma.billingProduct.create({ data });
     // Пакет по умолчанию один на тип: снимаем отметку с прежнего в той же транзакции.
     return this.prisma.$transaction(async (tx) => {
@@ -166,7 +166,11 @@ export class PaymentsAdminService {
   async updateProduct(id: string, dto: ProductDto) {
     const existing = await this.prisma.billingProduct.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Product not found");
-    const data = { ...this.productData(dto), isDefault: dto.isDefault ?? existing.isDefault ?? false };
+    const data = {
+      ...this.productData(dto),
+      creditGrants: dto.kind === "premium" ? dto.creditGrants ?? existing.creditGrants : 1,
+      isDefault: dto.isDefault ?? existing.isDefault ?? false,
+    };
     if (!data.isDefault) return this.prisma.billingProduct.update({ where: { id }, data });
     return this.prisma.$transaction(async (tx) => {
       await tx.billingProduct.updateMany({

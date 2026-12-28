@@ -316,7 +316,7 @@ export class UpGateProvider implements PaymentProvider {
     return transactions;
   }
 
-  async cancelSubscription(subscription: SiteSubscription): Promise<void> {
+  async cancelSubscription(subscription: Pick<SiteSubscription, "externalSubscriptionId">): Promise<void> {
     if (!subscription.externalSubscriptionId) return;
     await this.request("PATCH", `/subscription/${encodeURIComponent(subscription.externalSubscriptionId)}`, {
       is_rebill_enabled: false,

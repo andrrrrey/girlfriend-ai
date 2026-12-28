@@ -457,6 +457,44 @@ export class WalletService implements OnModuleInit {
     });
   }
 
+  // ─── Сгорание ───────────────────────────────────────────────────────────────
+
+  /**
+   * Сжигает весь свободный остаток: оплаченный доступ закончился. Резерв идущих
+   * операций не трогает — они завершатся по обычным правилам. Идемпотентно по ключу.
+   *
+   * @returns сколько кредитов сгорело
+   */
+  async expireTx(db: Db, userId: string, operationKey: string): Promise<number> {
+    if (await db.ledgerEntry.findUnique({ where: { operationKey } })) return 0;
+    const [wallet] = await db.$queryRaw<{ id: string; balance: number; reserved: number }[]>`
+      SELECT "id", "balance", "reserved" FROM "wallets" WHERE "owner_user_id" = ${userId}::uuid FOR UPDATE`;
+    const amount = wallet ? wallet.balance - wallet.reserved : 0;
+    if (amount <= 0) return 0;
+
+    const after = await this.applyWalletDelta(db, wallet.id, -amount, 0);
+    await db.ledgerEntry.create({
+      data: {
+        walletId: wallet.id,
+        type: "expire",
+        balanceDelta: -amount,
+        balanceAfter: after.balance,
+        reservedAfter: after.reserved,
+        operationKey,
+        reason: "Подписка закончилась",
+      },
+    });
+    return amount;
+  }
+
+  /** Сгорал ли остаток после указанного момента: полученных до него кредитов уже нет. */
+  async expiredSince(db: Db, userId: string, since: Date): Promise<boolean> {
+    const count = await db.ledgerEntry.count({
+      where: { wallet: { ownerUserId: userId }, type: "expire", createdAt: { gte: since } },
+    });
+    return count > 0;
+  }
+
   // ─── Сверка ─────────────────────────────────────────────────────────────────
 
   /**

@@ -12,6 +12,7 @@ const LEDGER_TYPE_LABELS: Record<LedgerEntry["type"], string> = {
   capture: "Списание",
   release: "Возврат резерва",
   refund: "Компенсация",
+  expire: "Сгорание",
 };
 
 const s: Record<string, React.CSSProperties> = {

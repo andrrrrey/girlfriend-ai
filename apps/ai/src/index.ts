@@ -4086,6 +4086,39 @@ async function submitAndPollAtlasCloudVideo(
   throw new Error("Atlas Cloud video generation timed out");
 }
 
+/** Wan 2.7: у модели свои имена полей (resolution, ratio, prompt_extend) и короткий негатив. */
+const isWan27 = (modelId: string) => modelId.startsWith("alibaba/wan-2.7/");
+const WAN27_NEGATIVE_MAX = 500;
+const WAN27_RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4"];
+
+/** «Качественное» видео 1080P: с нуля или из изображения (imageUrl). */
+async function generateVideoWan27(params: {
+  apiKey: string;
+  modelId: string;
+  prompt: string;
+  negativePrompt?: string;
+  aspectRatio?: string;
+  imageUrl?: string;
+  duration?: number;
+  seed?: number;
+}): Promise<{ url: string }> {
+  const { apiKey, modelId, prompt, negativePrompt, aspectRatio, imageUrl, duration, seed } = params;
+  const nearest: Record<string, string> = { "4:5": "3:4", "5:4": "4:3" };
+  const ratio = nearest[aspectRatio ?? ""] ?? aspectRatio ?? "16:9";
+
+  return submitAndPollAtlasCloudVideo(apiKey, {
+    model: modelId,
+    prompt,
+    negative_prompt: negativePrompt?.slice(0, WAN27_NEGATIVE_MAX) || undefined,
+    // Из изображения кадр наследует его пропорции, ratio есть только у text-to-video.
+    ...(imageUrl ? { image: imageUrl } : { ratio: WAN27_RATIOS.includes(ratio) ? ratio : "16:9" }),
+    resolution: "1080P",
+    duration: duration || 5,
+    prompt_extend: false,
+    seed: seed ?? -1,
+  });
+}
+
 /**
  * Генерация видео через Atlas Cloud API (text-to-video).
  * Поддерживает NSFW модели (spicy).
@@ -4272,9 +4305,11 @@ app.post<{ Body: VideoGenerateBody }>("/ai/video/generate", async (req, reply) =
 
       if (mode === "img2vid") {
         // Передаём изображение инлайн (base64) — AtlasCloud не сможет скачать его с внутреннего S3.
-        videoResult = await generateVideoAtlasCloudFromImage({
+        const modelId = (model && ATLAS_LEGACY_MODEL_IDS[model]) || model || ATLAS_I2V_DEFAULT_MODEL;
+        const generate = isWan27(modelId) ? generateVideoWan27 : generateVideoAtlasCloudFromImage;
+        videoResult = await generate({
           apiKey,
-          modelId: (model && ATLAS_LEGACY_MODEL_IDS[model]) || model || ATLAS_I2V_DEFAULT_MODEL,
+          modelId,
           prompt,
           negativePrompt,
           imageUrl: await keyToBase64DataUri(initImageKey!),
@@ -4292,9 +4327,11 @@ app.post<{ Body: VideoGenerateBody }>("/ai/video/generate", async (req, reply) =
           seed,
         });
       } else {
-        videoResult = await generateVideoAtlasCloud({
+        const modelId = model || "atlascloud/van-2.6/text-to-video";
+        const generate = isWan27(modelId) ? generateVideoWan27 : generateVideoAtlasCloud;
+        videoResult = await generate({
           apiKey,
-          modelId: model || "atlascloud/van-2.6/text-to-video",
+          modelId,
           prompt,
           negativePrompt,
           aspectRatio: req.body.aspectRatio,

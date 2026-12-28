@@ -2988,7 +2988,7 @@ export interface WalletSummary {
 /** Запись журнала кошелька. */
 export interface LedgerEntry {
   id: string;
-  type: "bonus" | "topup" | "adjust" | "reserve" | "capture" | "release" | "refund";
+  type: "bonus" | "topup" | "adjust" | "reserve" | "capture" | "release" | "refund" | "expire";
   balanceDelta: number;
   reservedDelta: number;
   balanceAfter: number;
@@ -3320,7 +3320,8 @@ export function streamVoiceMessage(
   const tokens = getTokens();
 
   const formData = new FormData();
-  formData.append("audio", audioBlob, "recording.webm");
+  // Расширение должно совпадать с форматом: Safari пишет mp4, а не webm.
+  formData.append("audio", audioBlob, audioBlob.type.includes("mp4") ? "recording.mp4" : "recording.webm");
   if (language) formData.append("language", language);
   formData.append("clientMessageId", clientMessageId);
 
@@ -3543,7 +3544,12 @@ export interface GenerationSpec {
   camera?: { framing?: string[]; cameraAngle?: string[]; lens?: string[]; lighting?: string[] };
   userText?: string;
   negativeTerms?: string[];
-  video?: { mode?: "scratch" | "img2vid" | "continue"; initImageKey?: string; initVideoKey?: string };
+  video?: {
+    mode?: "scratch" | "img2vid" | "continue";
+    initImageKey?: string;
+    initVideoKey?: string;
+    quality?: "fast" | "quality";
+  };
 }
 
 /** Генерация изображений по спецификации (промпт собирает сервер). */
@@ -3860,10 +3866,15 @@ export type PaymentStatus =
 export interface BillingProduct {
   id: string;
   kind: "credits" | "premium";
+  /** Код продукта из готового набора; у созданных вручную null. */
+  code?: string | null;
   title: string;
   priceMinor: number;
   currency: string;
+  /** Кредитов в одной порции. */
   credits: number;
+  /** Порций за срок: 12 у годового тарифа, по одной раз в 30 дней. */
+  creditGrants?: number;
   periodDays: number | null;
   /** Выбран заранее на витрине (отмечается в админке, один на тип). */
   isDefault: boolean;
@@ -3885,7 +3896,7 @@ export interface PaymentSummary {
 }
 
 export interface OwnSubscription {
-  subscription: { status: string; expiresAt: string; autoRenew: boolean; provider: PaymentProviderId } | null;
+  subscription: { status: string; expiresAt: string; autoRenew: boolean; provider: PaymentProviderId; productId: string | null } | null;
   paymentsBlocked: boolean;
 }
 
@@ -3953,7 +3964,7 @@ export interface AdminProduct extends BillingProduct {
 }
 
 /** isDefault не передан — при изменении сервер оставляет прежнюю отметку. */
-export type AdminProductInput = Omit<AdminProduct, "id" | "isDefault"> & { isDefault?: boolean };
+export type AdminProductInput = Omit<AdminProduct, "id" | "isDefault" | "code"> & { isDefault?: boolean };
 
 export interface AdminPaymentTransaction {
   id: string;
@@ -4008,6 +4019,17 @@ export const adminPayments = {
 
   async updateProduct(id: string, data: AdminProductInput): Promise<AdminProduct> {
     return apiFetch(`/admin/payments/products/${id}`, { method: "PUT", body: JSON.stringify(data) });
+  },
+
+  /** Создаёт готовый набор тарифов, пакетов и цен; повтор возвращает их к исходным значениям. */
+  async applyTariffPreset(disableOthers: boolean): Promise<{
+    created: number;
+    updated: number;
+    disabled: number;
+    priceVersion: number;
+    enforced: boolean;
+  }> {
+    return apiFetch(`/admin/payments/tariff-preset`, { method: "POST", body: JSON.stringify({ disableOthers }) });
   },
 
   /** Удаляет выключенный тариф; продаваемый сервер не удалит. */

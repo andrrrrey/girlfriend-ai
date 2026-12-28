@@ -495,7 +495,8 @@ export class TelegramHandlerService {
       }
 
       const externalId = String(update.update_id);
-      const base = { chatId: chatSessionId, actor, source: "telegram" as const, externalId, enforceLimits: false, routeIntents: allowance.media };
+      // Переписка без токенов — часть подписки владельца; на бесплатном тарифе действует его общий лимит.
+      const base = { chatId: chatSessionId, actor, source: "telegram" as const, externalId, enforceLimits: true, routeIntents: allowance.media };
       if (text) {
         await api.sendChatAction(chatId, "typing").catch(() => undefined);
         await this.run(api, chatId, this.engine.handleUserText({ ...base, content: text }), clientError);

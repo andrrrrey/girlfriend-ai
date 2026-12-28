@@ -129,7 +129,7 @@ export class ConversationEngine {
       }
 
       if (input.enforceLimits !== false) {
-        await this.demo.checkMessageLimit(chat.id, input.actor.id, input.actor.subscription);
+        await this.demo.checkMessageLimit(input.actor.id, input.actor.subscription);
       }
 
       // Резерв — до сохранения сообщения: без кредитов сообщение не принимается.
@@ -272,7 +272,7 @@ export class ConversationEngine {
 
     yield* this.withChatLock(chat.id, async function* (this: ConversationEngine) {
       if (input.enforceLimits !== false) {
-        await this.demo.checkMessageLimit(chat.id, input.actor.id, input.actor.subscription);
+        await this.demo.checkMessageLimit(input.actor.id, input.actor.subscription);
       }
       const reservation = await this.reserve(input, { kind: "chat_message" });
       try {
@@ -301,7 +301,7 @@ export class ConversationEngine {
 
     yield* this.withChatLock(chat.id, async function* (this: ConversationEngine) {
       if (input.enforceLimits !== false) {
-        await this.demo.checkMessageLimit(chat.id, input.actor.id, input.actor.subscription);
+        await this.demo.checkMessageLimit(input.actor.id, input.actor.subscription);
       }
 
       const target = await this.chats.getMessage(input.messageId, chat.id, input.actor.id);
@@ -339,7 +339,7 @@ export class ConversationEngine {
 
     yield* this.withChatLock(chat.id, async function* (this: ConversationEngine) {
       if (input.enforceLimits !== false) {
-        await this.demo.checkMessageLimit(chat.id, input.actor.id, input.actor.subscription);
+        await this.demo.checkMessageLimit(input.actor.id, input.actor.subscription);
       }
       const reservation = await this.reserve(input, { kind: "chat_message" });
       try {

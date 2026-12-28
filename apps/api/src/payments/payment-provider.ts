@@ -89,7 +89,7 @@ export interface PaymentProvider {
   fetchState(payment: Payment): Promise<NormalizedEvent[]>;
   /** Состояние подписки и её транзакции у провайдера: догоняет потерянные продления. */
   fetchSubscription?(subscription: SiteSubscription): Promise<NormalizedEvent[]>;
-  cancelSubscription?(subscription: SiteSubscription): Promise<void>;
+  cancelSubscription?(subscription: Pick<SiteSubscription, "externalSubscriptionId">): Promise<void>;
   /** Проверка ключа из админки; при неверном ключе бросает ошибку. */
   testConnection(): Promise<void>;
   /** Запрашивает возврат; результат придёт отдельным событием. У CoinGate возвраты в кабинете. */

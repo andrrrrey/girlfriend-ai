@@ -6,6 +6,7 @@
  *   PUT  /admin/payments/providers/:provider — сохранить настройки и новые ключи
  *   POST /admin/payments/providers/:provider/test — проверить ключ
  *   GET|POST /admin/payments/products, PUT /admin/payments/products/:id — каталог
+ *   POST /admin/payments/tariff-preset       — создать готовый набор тарифов и цен
  *   GET  /admin/payments, /admin/payments/stats, /admin/payments/:id — платежи
  *   POST /admin/payments/:id/resolve         — снять отметку о проверке
  *   POST /admin/payments/:id/refund          — запросить возврат у провайдера
@@ -16,8 +17,9 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPi
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { Roles, RolesGuard } from "../auth/guards/roles.guard";
-import { PaymentRefundDto, BlockUserDto, ProductDto, SimulatePaymentDto, UpdateProviderDto } from "./dto/admin-payments.dto";
+import { PaymentRefundDto, BlockUserDto, ProductDto, SimulatePaymentDto, TariffPresetDto, UpdateProviderDto } from "./dto/admin-payments.dto";
 import { PaymentsAdminService } from "./payments-admin.service";
+import { TariffPresetService } from "./tariff-preset.service";
 
 @ApiTags("admin-payments")
 @ApiBearerAuth()
@@ -25,7 +27,10 @@ import { PaymentsAdminService } from "./payments-admin.service";
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles("admin")
 export class PaymentsAdminController {
-  constructor(private readonly admin: PaymentsAdminService) {}
+  constructor(
+    private readonly admin: PaymentsAdminService,
+    private readonly preset: TariffPresetService,
+  ) {}
 
   @ApiOperation({ summary: "Payment providers with masked secrets" })
   @Get("providers")
@@ -56,6 +61,13 @@ export class PaymentsAdminController {
   @Post("products")
   createProduct(@Body() dto: ProductDto) {
     return this.admin.createProduct(dto);
+  }
+
+  @ApiOperation({ summary: "Create or reset the built-in tariffs, credit packs and prices" })
+  @HttpCode(HttpStatus.OK)
+  @Post("tariff-preset")
+  applyTariffPreset(@Req() req: any, @Body() dto: TariffPresetDto) {
+    return this.preset.apply(dto.disableOthers, req.user.id);
   }
 
   @ApiOperation({ summary: "Update a catalog product" })
